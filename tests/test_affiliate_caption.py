@@ -122,8 +122,8 @@ def test_manual_pack_has_disclosure_and_link(env, monkeypatch, platform, folder)
     _seed(env, {platform: {"caption": "Enak dipakai", "hashtags": ["#sepatu"]}})
     assert shopee_pack.export_shopee_packs() == 1
     text = (env / "media" / folder / PRODUCT.sku / "v1.txt").read_text()
-    assert "Enak dipakai" in text and "Rp350.000" in text
-    assert text.endswith(f"{DISCLOSURE}\n{LINK}")
+    assert f"CAPTION (salin semua):\nEnak dipakai\n\n{DISCLOSURE}\n{LINK}\n\n#sepatu" in text
+    assert f"PRODUK DI KERANJANG KUNING:\nDemo Sepatu Kulit - Rp350.000 (SKU {PRODUCT.sku})\n{LINK}" in text
 
 
 def test_approval_caption_shows_footer_even_when_truncated():

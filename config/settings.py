@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     temp_dir: str = "/tmp/sebar"
     media_dir: str = "media"
     dry_run: bool = True
+    auto_publish: bool = False
     log_level: str = "INFO"
 
     products_csv_path: str = "data/products.csv"

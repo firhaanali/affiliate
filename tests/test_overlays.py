@@ -397,3 +397,26 @@ def test_strip_unrenderable_removes_emoji_keeps_text():
     from sebar.render.text import strip_unrenderable
 
     assert strip_unrenderable("Niki ✨ Rp177.000 👗") == "Niki  Rp177.000 "
+
+
+@pytest.mark.parametrize("price,expected", [(189000, "Gamis Casual  Rp189.000"), (None, "Gamis Casual")])
+def test_lower_third_hides_price_when_unknown(tmp_path, monkeypatch, price, expected):
+    import sebar.render.overlays as overlays
+
+    texts = []
+    original = overlays.render_text_png
+
+    def spy(text, **kw):
+        texts.append(text)
+        return original(text, **kw)
+
+    monkeypatch.setattr(overlays, "render_text_png", spy)
+    brand = BRAND.model_copy(update={"font": str(find_system_font()), "logo": "nonexistent_logo.png"})
+    build_overlay_chain(
+        platform=Platform.instagram, trim=(0.0, 5.0), srt="", highlight=[],
+        hook=HookOverlay(type="hook", text="Hook", start=0.0, end=1.5),
+        lower_third=LowerThirdOverlay(type="lower_third", start=1.0, end=3.0),
+        cta=CtaOverlay(type="cta", start=-2.0),
+        product_name="Gamis Casual", price=price, spec=SPEC, brand=brand, workdir=tmp_path / "w",
+    )
+    assert expected in texts and not any("Rp" in t for t in texts if price is None)

@@ -14,8 +14,10 @@ from sebar.ingest.scan import parse_sku
 log = get_logger(__name__)
 
 
-def parse_price(raw_price: str, row_idx: int) -> int:
+def parse_price(raw_price: str, row_idx: int) -> int | None:
     s = str(raw_price).strip()
+    if not s:
+        return None
     if s.upper().startswith("RP"):
         s = s[2:].strip()
     s = s.replace(".", "")
@@ -91,7 +93,7 @@ def sync_products(path: Path | str | None = None) -> dict[str, int]:
                 session.add(new_product)
                 inserted += 1
             else:
-                current_price = int(product.price)
+                current_price = None if product.price is None else int(product.price)
                 if (
                     product.name != data["name"]
                     or current_price != data["price"]

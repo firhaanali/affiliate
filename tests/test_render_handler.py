@@ -98,3 +98,33 @@ def test_music_only_video_skips_subtitles_bgm_and_trim(env, monkeypatch):
     monkeypatch.setattr(render_module, "render_graph", spy_graph)
     render_module.render(1)
     assert seen == {"srt": "", "with_logo": False, "trim": (0.0, 20.0), "bgm": None}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("auto_publish", [False, True])
+def test_manual_platforms_render_without_bgm(env, tmp_path, monkeypatch, auto_publish):
+    monkeypatch.setattr(settings, "auto_publish", auto_publish)
+    music = tmp_path / "bgm.wav"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=220:duration=20",
+                    str(music)], check=True)
+    plan = copy.deepcopy(PLAN)
+    plan["platforms"] = {
+        "youtube": {**plan["platforms"]["youtube"]},
+        "shopee": {"trim": [0.0, 5.0], "caption": "c", "hashtags": [], "sound_hint": "santai"},
+        "tiktok": {"trim": [0.0, 5.0], "caption": "c", "hashtags": ["#a"], "sound_hint": "santai"},
+    }
+    with get_session() as s:
+        s.scalars(select(EditPlan)).one().plan_json = plan
+        s.add(Asset(type=AssetType.music, tags=["ceria"], path=str(music)))
+    seen = {}
+    real_graph = render_module.render_graph
+
+    def spy_graph(**kw):
+        seen[kw["out"].name] = kw["bgm"]
+        return real_graph(**kw)
+
+    monkeypatch.setattr(render_module, "render_graph", spy_graph)
+    render_module.render(1)
+    by_platform = {name.split("_")[0].split(".")[0]: bgm for name, bgm in seen.items()}
+    assert (by_platform["youtube"] is not None) is auto_publish
+    assert by_platform["shopee"] is None and by_platform["tiktok"] is None

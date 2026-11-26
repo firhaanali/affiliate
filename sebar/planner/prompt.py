@@ -30,8 +30,9 @@ apa pun. Sistem menambahkannya sendiri ke setiap caption.
 awal, berakhir di titik wajar (jangan memotong kalimat). Patuhi batas durasi platform.
 - Setiap platform memakai teks berbeda sesuai gayanya: YouTube = judul + deskripsi, \
 Instagram = caption ringkas, Shopee = caption fokus manfaat produk, TikTok = caption pendek \
-yang memancing komentar, hashtag campuran (niche dan luas), dan sound_hint berupa gaya lagu \
-trending yang cocok (tanpa judul lagu, pemilik memilih lagunya sendiri di aplikasi).
+yang memancing komentar dengan hashtag campuran (niche dan luas). Untuk setiap platform isi \
+juga sound_hint berupa gaya lagu trending yang cocok (tanpa judul lagu): video dikirim tanpa \
+musik dan pemilik memilih lagunya sendiri di aplikasi saat mengunggah.
 - Overlay: tepat satu "hook" (teks pendek di awal), satu "lower_third" (sistem mengisi \
 nama dan harga produk; kamu hanya menentukan waktunya), satu "cta" (start negatif = detik \
 sebelum akhir klip; sistem mengisi teksnya). Waktu overlay relatif terhadap awal klip hasil trim.

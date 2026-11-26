@@ -83,6 +83,7 @@ def run_dryrun_pipeline(
     tmp_dir = Path(tempfile.mkdtemp(prefix="sebar_e2e_"))
 
     orig_media_dir = settings.media_dir
+    orig_auto_publish = settings.auto_publish
     orig_drive_folder = settings.drive_final_folder_id
     orig_approvers = settings.telegram_approver_chat_ids
     orig_session_local = db.session.SessionLocal
@@ -117,6 +118,7 @@ def run_dryrun_pipeline(
         media_dir = tmp_dir / "media"
         media_dir.mkdir(parents=True)
         settings.media_dir = str(media_dir)
+        settings.auto_publish = True
         settings.drive_final_folder_id = "test_final_folder_id"
         settings.telegram_approver_chat_ids = "12345"
 
@@ -469,6 +471,7 @@ def run_dryrun_pipeline(
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
         settings.media_dir = orig_media_dir
+        settings.auto_publish = orig_auto_publish
         settings.drive_final_folder_id = orig_drive_folder
         settings.telegram_approver_chat_ids = orig_approvers
         if restore_session:

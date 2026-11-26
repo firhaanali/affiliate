@@ -15,10 +15,10 @@ from db.session import get_session
 from sebar.engine import PermanentError, register_step
 from sebar.planner.schema import EditPlan as Plan
 from sebar.render.graph import render as render_graph
+from sebar.publish.shopee_pack import manual_platforms
 from sebar.render.overlays import build_overlay_chain
 from sebar.specs import load_brand, load_platforms
 
-MANUAL_MUSIC = {Platform.tiktok}
 
 log = get_logger(__name__)
 
@@ -59,7 +59,7 @@ def render(video_id: int) -> VideoStatus | None:
         version = row.version
         file_name, srt = video.file_name, transcript.srt
         has_narration, duration_s = video.has_narration, transcript.words_json["duration_s"]
-        product_name, price = product.name, float(product.price)
+        product_name, price = product.name, None if product.price is None else float(product.price)
         lut = _asset_path(session, AssetType.lut, brand.lut.name)
         bgm = _asset_path(session, AssetType.music, plan.audio.bgm_mood)
         done = set(session.scalars(
@@ -95,7 +95,7 @@ def render(video_id: int) -> VideoStatus | None:
         )
         render_graph(
             src=src, out=out, trim=trim, spec=spec, look=plan.look, audio=plan.audio,
-            brand=brand, lut=lut, bgm=None if platform in MANUAL_MUSIC else bgm, overlays=chain,
+            brand=brand, lut=lut, bgm=None if platform in manual_platforms() else bgm, overlays=chain,
         )
         with get_session() as session:
             session.add(Render(

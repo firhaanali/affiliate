@@ -69,3 +69,67 @@ def test_skips_unapproved_videos(env):
     with get_session() as s:
         s.get(Video, 1).status = VideoStatus.awaiting_approval
     assert shopee_pack.export_shopee_packs() == 0
+
+
+def test_pack_without_price_shows_name_only(env):
+    with get_session() as s:
+        s.get(Product, "NIKI-1").price = None
+    assert shopee_pack.export_shopee_packs() == 1
+    text = (env["tmp_path"] / "media" / "shopee_ready" / "NIKI-1" / "v1.txt").read_text()
+    assert "Niki Dress" in text and "Rp" not in text and "https://shopee.example/p" in text
+
+
+def _all_platform_plan(env):
+    with get_session() as s:
+        s.scalars(select(EditPlan)).first().plan_json = {"platforms": {
+            "shopee": {"caption": "Adem seharian", "hashtags": ["#dress"], "sound_hint": "ceria"},
+            "youtube": {"title": "Review dress", "description": "Dipakai seminggu", "hashtags": ["#review"]},
+        }}
+        s.add(Render(video_id=1, platform=Platform.youtube, plan_version=1,
+                     file_path=str(env["tmp_path"] / "shopee.mp4"), duration_s=20.0))
+
+
+def test_manual_mode_packs_every_platform_and_completes_video(env, monkeypatch):
+    monkeypatch.setattr(settings, "auto_publish", False)
+    _all_platform_plan(env)
+    assert shopee_pack.export_shopee_packs() == 2
+    media = env["tmp_path"] / "media"
+    yt = (media / "youtube_ready" / "NIKI-1" / "v1.txt").read_text()
+    assert yt.startswith("JUDUL:\nReview dress")
+    assert "PRODUK YANG DITAUTKAN:\nNiki Dress - Rp177.000 (SKU NIKI-1)" in yt
+    shopee = (media / "shopee_ready" / "NIKI-1" / "v1.txt").read_text()
+    assert "PRODUK DI KERANJANG KUNING:" in shopee and "SARAN GAYA LAGU (pilih di aplikasi):\nceria" in shopee
+    with get_session() as s:
+        assert s.get(Video, 1).status == VideoStatus.completed
+    assert shopee_pack.export_shopee_packs() == 0
+
+
+def test_auto_publish_mode_leaves_youtube_to_the_publisher(env, monkeypatch):
+    monkeypatch.setattr(settings, "auto_publish", True)
+    _all_platform_plan(env)
+    assert shopee_pack.export_shopee_packs() == 1
+    assert not (env["tmp_path"] / "media" / "youtube_ready").exists()
+    with get_session() as s:
+        assert s.get(Video, 1).status == VideoStatus.approved
+
+
+def test_video_not_completed_until_every_render_is_packed(env, monkeypatch):
+    monkeypatch.setattr(settings, "auto_publish", False)
+    _all_platform_plan(env)
+    calls = {"n": 0}
+    real = shopee_pack.shutil.copyfile
+
+    def flaky(src, dst):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise OSError("disk full")
+        return real(src, dst)
+
+    monkeypatch.setattr(shopee_pack.shutil, "copyfile", flaky)
+    with pytest.raises(OSError):
+        shopee_pack.export_shopee_packs()
+    with get_session() as s:
+        assert s.get(Video, 1).status == VideoStatus.approved
+    assert shopee_pack.export_shopee_packs() == 1
+    with get_session() as s:
+        assert s.get(Video, 1).status == VideoStatus.completed

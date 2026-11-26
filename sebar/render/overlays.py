@@ -102,7 +102,7 @@ def build_overlay_chain(
     lower_third: LowerThirdOverlay | dict[str, Any],
     cta: CtaOverlay | dict[str, Any],
     product_name: str,
-    price: float | int,
+    price: float | int | None,
     spec: PlatformSpec,
     brand: BrandSpec,
     workdir: Path,
@@ -141,7 +141,7 @@ def build_overlay_chain(
         y = max(0, min(y, spec.height - h))
         items.append(_OverlayItem(sub_path, x, y, cue.start, cue.end))
 
-    lt_text = f"{product_name}  {format_price(price)}"
+    lt_text = product_name if price is None else f"{product_name}  {format_price(price)}"
     lt_path = workdir / f"{p_name}_lower_third.png"
     render_text_png(
         lt_text,

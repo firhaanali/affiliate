@@ -183,7 +183,7 @@ class Product(Base):
 
     sku: Mapped[str] = mapped_column(String(64), primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
-    price: Mapped[float] = mapped_column(Numeric(12, 0))
+    price: Mapped[float | None] = mapped_column(Numeric(12, 0))
     product_url: Mapped[str | None] = mapped_column(String(500))
     synced_at: Mapped[dt.datetime] = _ts()
 

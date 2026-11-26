@@ -69,6 +69,7 @@ def calls(monkeypatch):
 
     monkeypatch.setitem(runner.PUBLISHERS, Platform.youtube, fake)
     monkeypatch.setattr(schedule, "load_peak_times", lambda path=None: PEAKS)
+    monkeypatch.setattr(schedule.settings, "auto_publish", True)
     return log
 
 

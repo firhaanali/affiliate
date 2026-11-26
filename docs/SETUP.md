@@ -55,7 +55,7 @@ cp .env.example .env
   4. `.env` sudah berisi `DRIVE_SERVICE_ACCOUNT_FILE=credentials/drive_service_account.json`, tidak perlu diubah.
 
 - [ ] **2.4 Buat 4 folder di Google Drive**
-  `final`, `raw`, `done`, `failed`. Buat juga subfolder `final/music` untuk video berlagu tanpa narasi (isi ID-nya di `DRIVE_MUSIC_FOLDER_ID`). Video di sana diproses tanpa subtitle, tanpa musik tambahan, tanpa logo Sebar, dan tidak dipotong.
+  `final`, `raw`, `done`, `failed`. Buat juga subfolder `final/music` untuk video berlagu tanpa narasi (isi ID-nya di `DRIVE_MUSIC_FOLDER_ID`). Video di sana diproses tanpa subtitle, tanpa musik tambahan, tanpa logo, dan tidak dipotong.
   Bagikan tiap folder ke email service account (ada di file JSON, field `client_email`) dengan peran **Editor**.
 
 - [ ] **2.5 Ambil ID folder**
@@ -160,22 +160,9 @@ Semua file ini ditaruh di folder `assets/` di proyek.
   - Bawaan repo: `assets/luts/neutral.cube`, LUT identity yang tidak mengubah warna, supaya warna produk di video review tetap asli.
   - Kalau ingin gaya warna sendiri, ganti isi file itu dengan LUT **.cube** lain (lisensi komersial) dan jalankan `python -m sebar.assets_sync`. Nama file tetap `neutral.cube`, atau ubah `lut.name` di `config/brand.yaml`.
 
-- [ ] **7.4 Musik latar berlisensi**
-  - Lagu populer **tidak boleh dipakai**. Video bisa kena klaim hak cipta, diblokir, atau akun kena strike. Pakai musik yang lisensinya jelas mengizinkan pemakaian komersial di media sosial.
-  - Sumber umum: Pixabay Music (gratis), YouTube Audio Library (gratis), atau langganan berbayar seperti Epidemic Sound dan Artlist. **Baca syarat terbaru tiap sumber sebelum memakai.**
-  - Susun per suasana (mood), satu folder per mood:
-    ```
-    assets/music/ceria/lagu-a.mp3
-    assets/music/ceria/lagu-b.mp3
-    assets/music/tenang/lagu-c.mp3
-    assets/music/elegan/lagu-d.mp3
-    ```
-    Siapkan minimal 3 mood, masing-masing 2 sampai 3 lagu. Nama folder adalah pilihan mood yang dipakai sistem.
-
-- [ ] **7.5 Catat bukti lisensi tiap lagu**
-  Buat file teks di sebelah lagunya, misalnya `lagu-a.mp3.license.txt`. Isi baris pertama dengan sumber, tanggal unduh, dan jenis lisensi, misalnya:
-  `Pixabay, diunduh 2026-11-05, Content License`.
-  Simpan juga tangkapan layar halaman lagu. Kalau ada klaim hak cipta, ini bukti Anda.
+- [ ] **7.4 Musik (tidak perlu disiapkan)**
+  Semua video dirender **tanpa musik latar**. Lagu yang sedang tren dipilih sendiri di aplikasi TikTok, Shopee, Instagram, atau YouTube saat mengunggah, karena musik berlisensi bebas biasanya hanya backsound. Paket tiap video berisi saran gaya lagu.
+  Musik di `assets/music/<mood>/` hanya dipakai kalau `AUTO_PUBLISH=true`, dan hanya untuk YouTube dan Instagram.
 
 - [ ] **7.6 Daftarkan semua aset ke sistem**
   ```
@@ -189,13 +176,13 @@ Semua file ini ditaruh di folder `assets/` di proyek.
 
 - [ ] **8.1 Katalog produk**
   1. Salin `data/products.example.csv` menjadi `data/products.csv`.
-  2. Isi SKU, nama, harga (angka rupiah), dan URL produk. Harga dan nama di video selalu diambil dari sini, bukan dari AI.
+  2. Isi SKU, nama, harga (angka rupiah), dan link afiliasi di kolom `product_url`. Nama dan harga di video selalu diambil dari sini. Kosongkan harga kalau harganya sering berubah: video dan caption lalu hanya menampilkan nama produk.
   3. Jalankan: `python -m sebar.products.sync`
 
 - [ ] **8.2 Nama file video**
-  Nama file di Drive harus `SKU.mp4`, misalnya `DBS-001.mp4` (huruf besar/kecil tidak berpengaruh). SKU-nya harus ada di katalog, kalau tidak video berhenti dengan error.
+  Nama file di Drive harus `SKU.mp4`, misalnya `DEMO-SHOE-001.mp4` (huruf besar/kecil tidak berpengaruh). SKU-nya harus ada di katalog, kalau tidak video berhenti dengan error.
 
-- [ ] **8.3 Jam tayang**
+- [ ] **8.3 Jam tayang** (hanya kalau `AUTO_PUBLISH=true`)
   Buka `config/peak_times.yaml`. Ganti angka contoh dengan jam ramai penonton asli:
   - YouTube: YouTube Studio > Analytics > Audience.
   - Instagram: Insights > Audience > Most active times.
@@ -239,10 +226,16 @@ Semua file ini ditaruh di folder `assets/` di proyek.
 
 Tahap 1, 2, 3, dan 4 dulu. Tahap 5 (Instagram) dikerjakan paralel karena persetujuan Meta lama. Tahap 6, 7, dan 8 bisa dikerjakan kapan saja sebelum Tahap 9.
 
-## Paket manual TikTok dan Shopee
-Shopee Video tidak punya API unggah, dan TikTok dipakai manual supaya kamu bisa memilih lagu yang sedang tren. Setelah video disetujui di Telegram, pipeline mengirim paket ke Telegram dan menyimpannya di `media/shopee_ready/<SKU>/` dan `media/tiktok_ready/<SKU>/`: `vN.mp4` dan `vN.txt` (caption, hashtag, harga, tautan produk, dan untuk TikTok `Saran gaya lagu`). Video TikTok sengaja tanpa musik latar: buka aplikasinya, impor video, tambah lagu tren, tempel caption dan hashtag dari `.txt`.
+## Paket unggah manual
+Bawaan `AUTO_PUBLISH=false`: setiap platform (YouTube Shorts, Instagram Reels, TikTok, Shopee Video) mendapat paket untuk diunggah sendiri, supaya kamu bisa memilih lagu tren dan menautkan produk di aplikasi. Setelah video disetujui di Telegram, paket dikirim ke Telegram dan disimpan di `media/<platform>_ready/<SKU>/` berisi `vN.mp4` (sudah diedit, tanpa musik) dan `vN.txt`:
+- `JUDUL` (YouTube saja)
+- `CAPTION (salin semua)`: caption, pengungkapan afiliasi, link afiliasi, dan hashtag
+- `SARAN GAYA LAGU`: pilih lagunya di aplikasi
+- `PRODUK DI KERANJANG KUNING` (TikTok, Shopee) atau `PRODUK YANG DITAUTKAN` (YouTube, Instagram): nama, harga, SKU, dan link produk
 
-## Uji upload sungguhan (paling akhir)
+Video berstatus selesai setelah semua paketnya terkirim. Kalau nanti ingin YouTube dan Instagram diunggah otomatis lewat API, isi `AUTO_PUBLISH=true` (lagu tren tidak bisa ditambahkan lewat API).
+
+## Uji upload sungguhan (hanya untuk `AUTO_PUBLISH=true`)
 Satu perintah per platform, `.env` tetap `DRY_RUN=true`:
 ```
 DRY_RUN=false python -m scripts.smoke_publish youtube video.mp4 --confirm-real-upload

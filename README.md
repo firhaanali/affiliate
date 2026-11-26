@@ -1,6 +1,6 @@
 # Affiliate
 
-Video pipeline for an affiliate review account. Raw product videos are picked up from Google Drive, transcribed, given an edit plan per platform, rendered with FFmpeg, approved on Telegram, then published to YouTube Shorts and Instagram Reels or exported as ready-to-upload packs for TikTok and Shopee Video.
+Video pipeline for an affiliate review account. Raw product videos are picked up from Google Drive, transcribed, given an edit plan per platform, rendered with FFmpeg without music, approved on Telegram, then exported as ready-to-upload packs for YouTube Shorts, Instagram Reels, TikTok and Shopee Video. Each pack has the caption, a music style suggestion, and the products to link in the cart. Set `AUTO_PUBLISH=true` to publish YouTube and Instagram through their APIs instead.
 
 Every caption ends with the affiliate disclosure from `config/brand.yaml` and the product's affiliate link from the `products` table.
 

@@ -27,18 +27,21 @@ class YouTubePlan(_Strict):
     title: str = Field(min_length=1, max_length=100)
     description: str = Field(min_length=1, max_length=4900)
     hashtags: Hashtags
+    sound_hint: str = Field(default="", max_length=120)
 
 
 class InstagramPlan(_Strict):
     trim: Trim
     caption: str = Field(min_length=1, max_length=2200)
     hashtags: Hashtags
+    sound_hint: str = Field(default="", max_length=120)
 
 
 class ShopeePlan(_Strict):
     trim: Trim
     caption: str = Field(min_length=1, max_length=1000)
     hashtags: Hashtags = []
+    sound_hint: str = Field(default="", max_length=120)
 
 
 class TikTokPlan(_Strict):

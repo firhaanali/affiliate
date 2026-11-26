@@ -9,22 +9,30 @@ from config.logging_config import get_logger
 from config.settings import BASE_DIR, settings
 from db.models import EditPlan, JobEvent, Platform, Product, Render, Video, VideoStatus
 from db.session import get_session
-from db.states import log_event
+from db.states import advance, log_event
 from sebar.approval.notify import MAX_FILE_BYTES
 from sebar.approval.telegram import approver_ids, send_message, send_video
+from sebar.planner.schema import format_price
 from sebar.publish.affiliate import affiliate_footer
 from sebar.specs import load_brand
 
 log = get_logger(__name__)
 
 STEP = "shopee_pack"
+HINT = "Video tanpa musik: pilih lagu yang sedang tren di aplikasi"
 PACKS = {
-    Platform.shopee: (STEP, "shopee_ready", "Paket Shopee Video siap unggah manual"),
-    Platform.tiktok: (
-        "tiktok_pack", "tiktok_ready",
-        "Paket TikTok siap unggah manual. Video belum diberi musik: pilih lagu yang sedang tren di aplikasi",
-    ),
+    Platform.shopee: (STEP, "shopee_ready", "Shopee Video"),
+    Platform.tiktok: ("tiktok_pack", "tiktok_ready", "TikTok"),
+    Platform.youtube: ("youtube_pack", "youtube_ready", "YouTube Shorts"),
+    Platform.instagram: ("instagram_pack", "instagram_ready", "Instagram Reels"),
 }
+CART = {Platform.shopee, Platform.tiktok}
+
+
+def manual_platforms() -> set[Platform]:
+    if settings.auto_publish:
+        return {Platform.shopee, Platform.tiktok}
+    return set(PACKS)
 
 
 def _export_dir(folder: str) -> Path:
@@ -32,17 +40,46 @@ def _export_dir(folder: str) -> Path:
     return (media if media.is_absolute() else BASE_DIR / media) / folder
 
 
-def _caption_text(platform: Platform, plan: dict, product: Product | None) -> str:
+def _caption_text(platform: Platform, plan: dict, product: Product | None, sku: str | None = None) -> str:
     section = (plan.get("platforms") or {}).get(platform.value) or {}
-    lines = [section.get("caption", "")]
-    if section.get("hashtags"):
-        lines.append(" ".join(section["hashtags"]))
+    body = section.get("caption") or section.get("description") or ""
+    tags = " ".join(section.get("hashtags") or [])
+    footer = affiliate_footer(product, load_brand().disclosure)
+    parts = []
+    if section.get("title"):
+        parts.append(f"JUDUL:\n{section['title']}")
+    parts.append("CAPTION (salin semua):\n" + "\n\n".join(x for x in (body.strip(), footer, tags) if x))
     if section.get("sound_hint"):
-        lines.append(f"Saran gaya lagu: {section['sound_hint']}")
+        parts.append(f"SARAN GAYA LAGU (pilih di aplikasi):\n{section['sound_hint']}")
     if product:
-        lines.append(f"{product.name} - Rp{int(product.price):,}".replace(",", "."))
-    lines.append(affiliate_footer(product, load_brand().disclosure))
-    return "\n\n".join(line for line in lines if line)
+        label = "PRODUK DI KERANJANG KUNING" if platform in CART else "PRODUK YANG DITAUTKAN"
+        name = product.name if product.price is None else f"{product.name} - {format_price(product.price)}"
+        lines = [f"{name} (SKU {sku or product.sku})"]
+        if product.product_url:
+            lines.append(product.product_url)
+        parts.append(f"{label}:\n" + "\n".join(lines))
+    return "\n\n".join(parts)
+
+
+def _finish_if_all_packed(session, video: Video) -> None:
+    if settings.auto_publish or video.status != VideoStatus.approved:
+        return
+    session.flush()
+    renders = session.scalars(select(Render).where(Render.video_id == video.id)).all()
+    if not renders:
+        return
+    version = max(r.plan_version for r in renders)
+    tag = f"v{version}"
+    for render in renders:
+        if render.plan_version != version:
+            continue
+        step = PACKS[render.platform][0]
+        if not session.scalar(select(JobEvent.id).where(
+            JobEvent.video_id == video.id, JobEvent.step == step, JobEvent.message == tag
+        )):
+            return
+    advance(session, video.id, VideoStatus.completed, step="pack")
+    session.commit()
 
 
 def export_shopee_packs() -> int:
@@ -52,7 +89,10 @@ def export_shopee_packs() -> int:
             select(Video).where(Video.status.in_([VideoStatus.approved, VideoStatus.completed])).order_by(Video.id)
         ).all()
         for video in videos:
-            for platform, (step, folder_name, hint) in PACKS.items():
+            manual = manual_platforms()
+            for platform, (step, folder_name, label) in PACKS.items():
+                if platform not in manual:
+                    continue
                 render = session.scalars(
                     select(Render)
                     .where(Render.video_id == video.id, Render.platform == platform)
@@ -74,7 +114,7 @@ def export_shopee_packs() -> int:
                     )
                 ) or {}
                 product = session.get(Product, video.sku) if video.sku else None
-                caption = _caption_text(platform, plan, product)
+                caption = _caption_text(platform, plan, product, video.sku)
 
                 folder = _export_dir(folder_name) / (video.sku or f"video-{video.id}")
                 folder.mkdir(parents=True, exist_ok=True)
@@ -83,7 +123,7 @@ def export_shopee_packs() -> int:
                 (folder / f"{tag}.txt").write_text(caption, encoding="utf-8")
 
                 for chat_id in sorted(approver_ids()):
-                    note = f"{hint}: {target}\n\n{caption}"
+                    note = f"Paket {label} siap unggah manual. {HINT}: {target}\n\n{caption}"
                     if target.stat().st_size > MAX_FILE_BYTES:
                         send_message(chat_id, note[:4000])
                     else:
@@ -93,4 +133,5 @@ def export_shopee_packs() -> int:
                 session.commit()
                 created += 1
                 log.info("%s pack exported for video %s (%s)", platform.value, video.id, tag)
+            _finish_if_all_packed(session, video)
     return created

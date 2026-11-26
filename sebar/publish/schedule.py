@@ -76,6 +76,8 @@ def next_slot(
 def schedule_approved(now: dt.datetime | None = None) -> int:
     from sebar.publish.runner import PUBLISHERS
 
+    if not settings.auto_publish:
+        return 0
     now = now or dt.datetime.now(dt.timezone.utc)
     tz = ZoneInfo(settings.timezone)
     created = 0

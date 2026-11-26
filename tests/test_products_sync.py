@@ -237,3 +237,17 @@ def test_empty_name_rejected(tmp_path):
     csv_file.write_text("sku,name,price,product_url\nDEMO-009,,100000,\n")
     with pytest.raises(ValueError, match="name is empty"):
         sync_products(csv_file)
+
+
+def test_empty_price_is_stored_as_unknown_and_can_be_filled_later(db_session, tmp_path):
+    csv_file = tmp_path / "products.csv"
+    csv_file.write_text("sku,name,price,product_url\nAFF-001,Sepatu,,https://example.com/aff\n")
+    assert sync_products(csv_file) == {"inserted": 1, "updated": 0, "unchanged": 0, "skipped": 0}
+    assert sync_products(csv_file) == {"inserted": 0, "updated": 0, "unchanged": 1, "skipped": 0}
+    with db.session.get_session() as s:
+        assert s.get(Product, "AFF-001").price is None
+
+    csv_file.write_text("sku,name,price,product_url\nAFF-001,Sepatu,350000,https://example.com/aff\n")
+    assert sync_products(csv_file)["updated"] == 1
+    with db.session.get_session() as s:
+        assert int(s.get(Product, "AFF-001").price) == 350000

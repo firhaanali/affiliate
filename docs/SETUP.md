@@ -1,0 +1,251 @@
+# Panduan Setup Sebar (untuk pemilik)
+
+Kerjakan dari Tahap 1 ke bawah. Centang kotak setiap selesai. Semua nilai rahasia ditulis di file `.env` (bukan di kode, dan tidak masuk git).
+
+Mulai dengan menyalin contoh file pengaturan:
+
+```
+cp .env.example .env
+```
+
+---
+
+## Tahap 1: Bot Telegram (tempat Anda menyetujui video)
+
+- [ ] **1.1 Buat bot**
+  1. Buka Telegram, cari **@BotFather**.
+  2. Kirim `/newbot`, lalu jawab pertanyaannya (nama dan username bot).
+  3. BotFather membalas dengan token, bentuknya `123456789:AAH...`.
+  4. Isi di `.env`: `TELEGRAM_BOT_TOKEN=<token itu>`
+
+- [ ] **1.2 Ambil chat ID orang yang boleh menyetujui**
+  1. Orang tersebut chat **@userinfobot**. Bot membalas angka `Id`.
+  2. Orang tersebut juga harus membuka bot Anda dan menekan **Start**. Kalau tidak, bot tidak bisa mengirim pesan.
+  3. Isi di `.env` (pisah koma kalau lebih dari satu): `TELEGRAM_APPROVER_CHAT_IDS=111111,222222`
+
+- [ ] **1.3 Buat secret webhook** (lihat Tahap 6, nilai ini Anda buat sendiri)
+  Isi di `.env`: `TELEGRAM_WEBHOOK_SECRET=<nilai acak>`
+
+- [ ] **1.4 Pasang webhook** (kerjakan setelah server hidup, Tahap 7)
+  Buka alamat ini di browser, ganti bagian dalam `< >`:
+  ```
+  https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://<DOMAIN-ANDA>/telegram/webhook&secret_token=<WEBHOOK_SECRET>
+  ```
+  Alamat server harus **HTTPS** dan bisa diakses dari internet.
+
+  **Belum punya domain?** Pakai mode polling: `python -m scripts.telegram_poll` (biarkan berjalan). Tombol Approve/Reject bekerja tanpa webhook. Jangan jalankan bersamaan dengan webhook.
+  **Menyalakan semua proses lokal:** `scripts/run.sh start` (Redis, worker, beat, poller), `scripts/run.sh status`, `scripts/run.sh stop`.
+
+---
+
+## Tahap 2: Google Cloud dan Google Drive (tempat video masuk)
+
+- [ ] **2.1 Buat project**
+  Buka console.cloud.google.com, buat project baru bernama `Sebar`.
+
+- [ ] **2.2 Aktifkan dua API**
+  Di menu **APIs & Services > Library**, cari lalu aktifkan:
+  - YouTube Data API v3
+  - Google Drive API
+
+- [ ] **2.3 Buat service account** (akun robot yang membaca Drive)
+  1. Menu **IAM & Admin > Service Accounts > Create service account**.
+  2. Setelah jadi, klik akunnya, buka tab **Keys > Add key > Create new key > JSON**.
+  3. File JSON terunduh. Simpan sebagai `credentials/drive_service_account.json`.
+  4. `.env` sudah berisi `DRIVE_SERVICE_ACCOUNT_FILE=credentials/drive_service_account.json`, tidak perlu diubah.
+
+- [ ] **2.4 Buat 4 folder di Google Drive**
+  `final`, `raw`, `done`, `failed`. Buat juga subfolder `final/music` untuk video berlagu tanpa narasi (isi ID-nya di `DRIVE_MUSIC_FOLDER_ID`). Video di sana diproses tanpa subtitle, tanpa musik tambahan, tanpa logo Sebar, dan tidak dipotong.
+  Bagikan tiap folder ke email service account (ada di file JSON, field `client_email`) dengan peran **Editor**.
+
+- [ ] **2.5 Ambil ID folder**
+  Buka folder di browser. ID adalah bagian akhir alamat: `drive.google.com/drive/folders/`**`1AbCdEf...`**
+  Isi di `.env`:
+  ```
+  DRIVE_FINAL_FOLDER_ID=...
+  DRIVE_DONE_FOLDER_ID=...
+  DRIVE_FAILED_FOLDER_ID=...
+  ```
+  Folder `raw` belum dipakai sampai tahap berikutnya dari proyek.
+
+---
+
+## Tahap 3: YouTube
+
+- [ ] **3.1 Buat OAuth client**
+  1. Di Google Cloud: **APIs & Services > Credentials > Create credentials > OAuth client ID**.
+  2. Jenis aplikasi: **Desktop app**.
+  3. Catat Client ID dan Client Secret. Isi di `.env`:
+     ```
+     YOUTUBE_CLIENT_ID=...
+     YOUTUBE_CLIENT_SECRET=...
+     ```
+  4. Kalau diminta mengatur layar persetujuan (OAuth consent screen), isi seadanya, lalu tambahkan email Anda sebagai **test user**.
+
+- [ ] **3.2 Ambil refresh token**
+  1. Jalankan: `python -m scripts.youtube_oauth`
+  2. Browser terbuka. Login dengan akun Google **yang memiliki channel YouTube brand** (bukan akun pemilik project Cloud, kalau berbeda), lalu izinkan. Selama OAuth berstatus Testing, tambahkan akun itu sebagai Test user.
+  3. Script mencetak token. Isi di `.env`: `YOUTUBE_REFRESH_TOKEN=...`
+
+- [ ] **3.3 Ajukan audit YouTube API**
+  Sebelum diaudit, semua video yang diunggah lewat API dikunci **private** oleh YouTube. Cari formulir **YouTube API Services Audit** di dokumentasi YouTube Data API, lalu ajukan. Selama menunggu, biarkan `YOUTUBE_PRIVACY=private`.
+
+---
+
+## Tahap 4: Anthropic (otak yang menulis caption)
+
+- [ ] **4.1 Kunci API**
+  console.anthropic.com > **API Keys > Create Key**.
+  Isi di `.env`: `ANTHROPIC_API_KEY=sk-ant-...`
+
+- [ ] **4.2 Harga model** (dipakai untuk menghitung biaya per video)
+  Buka halaman harga resmi Anthropic untuk model yang ada di `CLAUDE_MODEL`. Isi harga **USD per 1 juta token**:
+  ```
+  LLM_INPUT_USD_PER_MTOK=...
+  LLM_OUTPUT_USD_PER_MTOK=...
+  ```
+
+---
+
+## Tahap 5: Instagram (boleh dikerjakan paralel, persetujuan Meta lama)
+
+- [ ] **5.1** Ubah akun Instagram brand menjadi **Business** atau **Creator** (Pengaturan > Jenis akun).
+- [ ] **5.2** Buka developers.facebook.com, buat app baru. App baru hanya mendapat jalur **Unified login** (kasus penggunaan "Kelola pesan & konten di Instagram"); "API setup with Instagram login" tidak tersedia.
+- [ ] **5.3** Di Pengaturan bisnis (business.facebook.com/settings): pastikan akun Instagram dan Halaman Facebook yang terhubung ada di portofolio, buat **pengguna sistem** (Admin) `sebar-uploader`, tambahkan aset app, akun Instagram, dan Halaman (kontrol penuh), lalu **Buat token** dengan kedaluwarsa **Tidak pernah** dan izin `instagram_basic`, `instagram_content_publish`.
+- [ ] **5.4** Isi token di `.env` (jangan dibagikan):
+  ```
+  INSTAGRAM_ACCESS_TOKEN=...
+  ```
+- [ ] **5.5 Hubungkan akun**
+  Jalankan `python -m scripts.instagram_connect` (atau beri ID akun Instagram sebagai argumen). Token tersimpan terenkripsi dan tidak perlu diperpanjang. Script dan publisher memakai `graph.facebook.com`; keduanya baru diuji dengan data tiruan, belum dengan Meta asli.
+
+---
+
+## Tahap 6: Nilai yang Anda buat sendiri
+
+Nilai-nilai ini tidak diambil dari layanan mana pun. Buat di terminal, lalu salin hasilnya ke `.env`.
+
+- [ ] **6.1 `TOKEN_ENCRYPTION_KEY`** (mengunci token Instagram di database)
+  ```
+  python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+  ```
+  **Simpan salinannya di password manager.** Kalau hilang, token yang sudah tersimpan tidak bisa dibuka lagi.
+
+- [ ] **6.2 `STATUS_TOKEN`** (kata sandi untuk melihat halaman status)
+  ```
+  python -c "import secrets; print(secrets.token_urlsafe(32))"
+  ```
+
+- [ ] **6.3 `TELEGRAM_WEBHOOK_SECRET`** (mencegah klik tombol dipalsukan)
+  Perintah sama dengan 6.2. Jalankan lagi dan gunakan hasil yang **berbeda** dari `STATUS_TOKEN`.
+
+---
+
+## Tahap 7: Aset brand
+
+Semua file ini ditaruh di folder `assets/` di proyek.
+
+- [ ] **7.1 Font**
+  - Fungsi: huruf untuk teks di video (hook, nama dan harga produk, subtitle).
+  - Unduh **Roboto Bold** dari fonts.google.com/specimen/Roboto (gratis, lisensi terbuka).
+  - Taruh di `assets/fonts/Roboto-Bold.ttf`.
+  - Kalau brand punya font sendiri, ganti baris `font:` di `config/brand.yaml`.
+
+- [ ] **7.2 Logo**
+  - Fungsi: watermark brand di video.
+  - Minta file PNG **transparan** (tanpa latar putih) dari desainer, lebar minimal 500 px.
+  - Taruh di `assets/templates/logo.png`.
+
+- [ ] **7.3 LUT (filter warna)**
+  - Bawaan repo: `assets/luts/neutral.cube`, LUT identity yang tidak mengubah warna, supaya warna produk di video review tetap asli.
+  - Kalau ingin gaya warna sendiri, ganti isi file itu dengan LUT **.cube** lain (lisensi komersial) dan jalankan `python -m sebar.assets_sync`. Nama file tetap `neutral.cube`, atau ubah `lut.name` di `config/brand.yaml`.
+
+- [ ] **7.4 Musik latar berlisensi**
+  - Lagu populer **tidak boleh dipakai**. Video bisa kena klaim hak cipta, diblokir, atau akun kena strike. Pakai musik yang lisensinya jelas mengizinkan pemakaian komersial di media sosial.
+  - Sumber umum: Pixabay Music (gratis), YouTube Audio Library (gratis), atau langganan berbayar seperti Epidemic Sound dan Artlist. **Baca syarat terbaru tiap sumber sebelum memakai.**
+  - Susun per suasana (mood), satu folder per mood:
+    ```
+    assets/music/ceria/lagu-a.mp3
+    assets/music/ceria/lagu-b.mp3
+    assets/music/tenang/lagu-c.mp3
+    assets/music/elegan/lagu-d.mp3
+    ```
+    Siapkan minimal 3 mood, masing-masing 2 sampai 3 lagu. Nama folder adalah pilihan mood yang dipakai sistem.
+
+- [ ] **7.5 Catat bukti lisensi tiap lagu**
+  Buat file teks di sebelah lagunya, misalnya `lagu-a.mp3.license.txt`. Isi baris pertama dengan sumber, tanggal unduh, dan jenis lisensi, misalnya:
+  `Pixabay, diunduh 2026-11-05, Content License`.
+  Simpan juga tangkapan layar halaman lagu. Kalau ada klaim hak cipta, ini bukti Anda.
+
+- [ ] **7.6 Daftarkan semua aset ke sistem**
+  ```
+  python -m sebar.assets_sync
+  ```
+  Jalankan lagi setiap kali menambah atau menghapus file di `assets/`.
+
+---
+
+## Tahap 8: Data produk dan jam tayang
+
+- [ ] **8.1 Katalog produk**
+  1. Salin `data/products.example.csv` menjadi `data/products.csv`.
+  2. Isi SKU, nama, harga (angka rupiah), dan URL produk. Harga dan nama di video selalu diambil dari sini, bukan dari AI.
+  3. Jalankan: `python -m sebar.products.sync`
+
+- [ ] **8.2 Nama file video**
+  Nama file di Drive harus `SKU.mp4`, misalnya `DBS-001.mp4` (huruf besar/kecil tidak berpengaruh). SKU-nya harus ada di katalog, kalau tidak video berhenti dengan error.
+
+- [ ] **8.3 Jam tayang**
+  Buka `config/peak_times.yaml`. Ganti angka contoh dengan jam ramai penonton asli:
+  - YouTube: YouTube Studio > Analytics > Audience.
+  - Instagram: Insights > Audience > Most active times.
+  Isi terpisah untuk hari kerja dan akhir pekan. Sistem mengunggah 60 menit sebelum jam itu.
+
+---
+
+## Tahap 9: Server dan uji nyata
+
+- [ ] **9.1 Siapkan server**
+  Butuh mesin dengan Docker, alamat **HTTPS publik** (untuk webhook Telegram), dan CPU yang cukup (render sekitar 1 menit per video).
+
+- [ ] **9.2 Sesuaikan `.env` untuk Docker**
+  Ganti alamat database dan Redis ke nama layanan Docker:
+  ```
+  DATABASE_URL=postgresql+psycopg2://sebar:sebar@db:5432/affiliate
+  REDIS_URL=redis://redis:6379/1
+  ```
+  Nilai `localhost` bawaan hanya berlaku di luar Docker.
+
+- [ ] **9.3 Jalankan**
+  ```
+  docker compose up -d --build
+  ```
+  Konfigurasi Docker ini belum pernah diuji.
+
+- [ ] **9.4 Pasang webhook Telegram** (langkah 1.4).
+
+- [ ] **9.5 Uji nyata pertama** (satu video saja)
+  1. Pastikan `YOUTUBE_PRIVACY=private`.
+  2. Taruh **satu** video di folder `final` Drive.
+  3. Ubah `DRY_RUN=false` di `.env`, lalu restart layanan.
+  4. Tunggu pesan di Telegram, tekan **Approve**.
+  5. Cek video muncul di YouTube Studio. Hapus kalau hanya uji.
+
+  Jangan ubah `DRY_RUN=false` sebelum langkah 1 sampai 8 selesai.
+
+---
+
+## Urutan paling cepat
+
+Tahap 1, 2, 3, dan 4 dulu. Tahap 5 (Instagram) dikerjakan paralel karena persetujuan Meta lama. Tahap 6, 7, dan 8 bisa dikerjakan kapan saja sebelum Tahap 9.
+
+## Paket manual TikTok dan Shopee
+Shopee Video tidak punya API unggah, dan TikTok dipakai manual supaya kamu bisa memilih lagu yang sedang tren. Setelah video disetujui di Telegram, pipeline mengirim paket ke Telegram dan menyimpannya di `media/shopee_ready/<SKU>/` dan `media/tiktok_ready/<SKU>/`: `vN.mp4` dan `vN.txt` (caption, hashtag, harga, tautan produk, dan untuk TikTok `Saran gaya lagu`). Video TikTok sengaja tanpa musik latar: buka aplikasinya, impor video, tambah lagu tren, tempel caption dan hashtag dari `.txt`.
+
+## Uji upload sungguhan (paling akhir)
+Satu perintah per platform, `.env` tetap `DRY_RUN=true`:
+```
+DRY_RUN=false python -m scripts.smoke_publish youtube video.mp4 --confirm-real-upload
+DRY_RUN=false python -m scripts.smoke_publish instagram video.mp4 --confirm-real-upload --instagram-is-public
+```
+YouTube dipaksa privat (menolak jalan kalau `YOUTUBE_PRIVACY` bukan `private`). Reel Instagram langsung publik dan tidak bisa dihapus lewat API, hapus manual di aplikasi.

@@ -13,6 +13,10 @@ FILLERS = {"e", "ee", "eee", "eh", "em", "emm", "hmm", "hm", "mm", "eum", "uh", 
 _WORD = re.compile(r"[^\w]+")
 
 
+def is_filler(word: str) -> bool:
+    return _WORD.sub("", word).lower() in FILLERS
+
+
 def subtract(window: Segment, removals: list[Segment]) -> list[Segment]:
     keep = [window]
     for r_start, r_end in sorted(removals):
@@ -36,7 +40,7 @@ def total(segments: list[Segment]) -> float:
 def pause_removals(words: list[dict[str, Any]], window: Segment) -> list[Segment]:
     spoken = [
         w for w in words
-        if _WORD.sub("", str(w.get("word", ""))).lower() not in FILLERS
+        if not is_filler(str(w.get("word", "")))
         and window[0] <= float(w["start"]) and float(w["end"]) <= window[1]
     ]
     removals = []

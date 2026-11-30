@@ -1,6 +1,6 @@
 font: assets/fonts/Roboto-Bold.ttf
 logo: assets/templates/logo.png
-subtitle: {max_lines: 2, font_size: 64, safe_bottom_px: 380}
+subtitle: {max_lines: 2, font_size: 64, safe_bottom_px: 380, karaoke: true}
 loudness_lufs: -14
 lut: {name: neutral, max_intensity: 0.3}
 hook_window_s: 3.0

@@ -227,7 +227,7 @@ Semua file ini ditaruh di folder `assets/` di proyek.
 Tahap 1, 2, 3, dan 4 dulu. Tahap 5 (Instagram) dikerjakan paralel karena persetujuan Meta lama. Tahap 6, 7, dan 8 bisa dikerjakan kapan saja sebelum Tahap 9.
 
 ## Paket unggah manual
-Edit otomatis: LLM memilih bagian terbaik dan membuang take yang salah atau kalimat yang diulang. Jeda diam 0,45 sampai 3 detik dipendekkan jadi 0,3 detik, dan kata pengisi seperti "eee" ikut terbuang. Diam lebih dari 3 detik dibiarkan karena biasanya itu demo produk tanpa bicara. Kalau ada bagian yang masih kurang pas, tolak lewat Telegram dan tulis bagian mana yang dibuang.
+Edit otomatis: LLM memilih bagian terbaik dan membuang take yang salah atau kalimat yang diulang. Jeda diam 0,45 sampai 3 detik dipendekkan jadi 0,3 detik, dan kata pengisi seperti "eee" ikut terbuang. Diam lebih dari 3 detik dibiarkan karena biasanya itu demo produk tanpa bicara. Kalau ada bagian yang masih kurang pas, tolak lewat Telegram dan tulis bagian mana yang dibuang. Subtitle tampil per kata ala CapCut (kata yang sedang diucapkan berwarna kuning); isi `karaoke: false` di bagian `subtitle` pada `config/brand.yaml` untuk kembali ke subtitle per kalimat.
 
 Bawaan `AUTO_PUBLISH=false`: setiap platform (YouTube Shorts, Instagram Reels, TikTok, Shopee Video) mendapat paket untuk diunggah sendiri, supaya kamu bisa memilih lagu tren dan menautkan produk di aplikasi. Setelah video disetujui di Telegram, paket dikirim ke Telegram dan disimpan di `media/<platform>_ready/<SKU>/` berisi `vN.mp4` (sudah diedit, tanpa musik) dan `vN.txt`:
 - `JUDUL` (YouTube saja)

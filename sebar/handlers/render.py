@@ -95,6 +95,7 @@ def render(video_id: int) -> VideoStatus | None:
             product_name=product_name, price=price, spec=spec, brand=brand,
             workdir=Path(settings.media_dir) / "work" / str(video_id) / name,
             with_logo=has_narration,
+            words=words_json.get("words") if has_narration else None,
         )
         render_graph(
             src=src, out=out, segments=segments, spec=spec, look=plan.look, audio=plan.audio,

@@ -59,6 +59,7 @@ class SubtitleSpec(BaseSpec):
     max_lines: int
     font_size: int
     safe_bottom_px: int
+    karaoke: bool = True
 
 
 class LutSpec(BaseSpec):

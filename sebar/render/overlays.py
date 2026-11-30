@@ -11,6 +11,7 @@ from config.logging_config import get_logger
 from config.settings import BASE_DIR
 from db.models import Platform
 from sebar.render.cuts import map_interval, total
+from sebar.render.karaoke import build_track
 from sebar.planner.schema import CtaOverlay, HookOverlay, LowerThirdOverlay, format_price
 from sebar.render.text import render_text_png
 from sebar.specs import BrandSpec, PlatformSpec
@@ -102,6 +103,7 @@ def build_overlay_chain(
     brand: BrandSpec,
     workdir: Path,
     with_logo: bool = True,
+    words: list[dict[str, Any]] | None = None,
 ) -> str:
     workdir = Path(workdir)
     workdir.mkdir(parents=True, exist_ok=True)
@@ -116,7 +118,13 @@ def build_overlay_chain(
 
     items: list[_OverlayItem] = []
 
-    cues = srt_cues(srt, segments)
+    track = None
+    if words and brand.subtitle.karaoke:
+        track = build_track(
+            words, segments, prefix=p_name, workdir=workdir, font_path=font_path,
+            font_size=brand.subtitle.font_size, width=spec.width, max_width=spec.width - 160, clip_len=clip_len,
+        )
+    cues = [] if track else srt_cues(srt, segments)
     for i, cue in enumerate(cues):
         sub_path = workdir / f"{p_name}_sub_{i}.png"
         render_text_png(
@@ -252,11 +260,20 @@ def build_overlay_chain(
         y = 48
         items.append(_OverlayItem(logo_out, x, y, 0.0, clip_len))
 
-    if not items:
+    if not items and not track:
         return "[vbase]null[v]"
 
     chain_parts: list[str] = []
     prev_v = "vbase"
+    if track:
+        listing, height = track
+        out_v = "v" if not items else "vk"
+        y = max(0, spec.height - brand.subtitle.safe_bottom_px - height)
+        chain_parts.append(
+            f"movie='{escape_ffmpeg_path(listing)}':f=concat,format=rgba[tk];"
+            f"[vbase][tk]overlay=x=0:y={y}:eof_action=pass[{out_v}]"
+        )
+        prev_v = out_v
     for idx, item in enumerate(items):
         next_v = "v" if idx == len(items) - 1 else f"ov{idx}"
         esc_path = escape_ffmpeg_path(item.png_path)

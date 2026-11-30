@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 import db.session
 from db.models import (
-    Approval, ApprovalStatus, Base, Platform, Post, PostStatus, Render, SourceType, Video, VideoStatus,
+    Approval, ApprovalStatus, Base, JobEvent, Platform, Post, PostStatus, Render, SourceType, Video, VideoStatus,
 )
 from db.session import get_session
 from sebar import report
@@ -42,12 +42,14 @@ def env(monkeypatch):
                  published_at=RECENT),
             Post(video_id=3, render_id=4, platform=Platform.youtube, status=PostStatus.published,
                  published_at=OLD),
+            JobEvent(video_id=2, step="uploaded", status="done", message="tiktok v1 by 1", created_at=RECENT),
+            JobEvent(video_id=3, step="uploaded", status="done", message="tiktok v1 by 1", created_at=OLD),
         ])
     return sent
 
 
 def test_counts_only_last_seven_days_and_videos_not_renders(env):
     counts = report.send_weekly_report(NOW)
-    assert counts == {"processed": 2, "approved": 1, "rejected": 1, "published": 1}
+    assert counts == {"processed": 2, "approved": 1, "rejected": 1, "published": 2}
     assert len(env) == 1
     assert "Disetujui: 1" in env[0] and "Ditolak: 1" in env[0] and "Video masuk: 2" in env[0]

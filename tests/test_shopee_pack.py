@@ -143,8 +143,24 @@ def test_pack_goes_to_drive_and_large_video_is_sent_as_link(env, monkeypatch):
                         or "https://drive.google.com/drive/folders/abc")
     monkeypatch.setattr(shopee_pack, "MAX_FILE_BYTES", 1)
     messages = []
-    monkeypatch.setattr(shopee_pack, "send_message", lambda chat_id, text: messages.append(text))
+    monkeypatch.setattr(shopee_pack, "send_message", lambda chat_id, text, **kw: messages.append(text))
     assert shopee_pack.export_shopee_packs() == 1
     assert uploaded == [("shopee", "NIKI-1", ["v1.mp4", "v1.txt"])]
     assert len(messages) == 1
     assert "lebih dari 49 MB" in messages[0] and "https://drive.google.com/drive/folders/abc" in messages[0]
+
+
+def test_mark_uploaded_is_idempotent_per_platform_and_version(env):
+    assert shopee_pack.mark_uploaded(1, 1, "shopee", "123") is True
+    assert shopee_pack.mark_uploaded(1, 1, "shopee", "456") is False
+    assert shopee_pack.mark_uploaded(1, 1, "tiktok", "123") is True
+    with get_session() as s:
+        assert len(s.scalars(select(JobEvent).where(JobEvent.step == "uploaded")).all()) == 2
+
+
+def test_pack_message_has_uploaded_button(env, monkeypatch):
+    seen = []
+    monkeypatch.setattr(shopee_pack, "send_video", lambda *a, **kw: seen.append(kw))
+    shopee_pack.export_shopee_packs()
+    button = seen[0]["reply_markup"]["inline_keyboard"][0][0]
+    assert button == {"text": "✅ Sudah diunggah", "callback_data": "u:1:1:shopee"}

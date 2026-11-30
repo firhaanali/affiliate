@@ -20,6 +20,7 @@ from sebar.specs import load_brand
 log = get_logger(__name__)
 
 STEP = "shopee_pack"
+UPLOADED = "uploaded"
 HINT = "Video tanpa musik: pilih lagu yang sedang tren di aplikasi"
 PACKS = {
     Platform.shopee: (STEP, "shopee_ready", "Shopee Video"),
@@ -60,6 +61,19 @@ def _caption_text(platform: Platform, plan: dict, product: Product | None, sku: 
             lines.append(product.product_url)
         parts.append(f"{label}:\n" + "\n".join(lines))
     return "\n\n".join(parts)
+
+
+def mark_uploaded(video_id: int, plan_version: int, platform: str, by: str) -> bool:
+    message = f"{platform} v{plan_version} by {by}"[:200]
+    with get_session() as session:
+        if session.scalar(select(JobEvent.id).where(
+            JobEvent.video_id == video_id, JobEvent.step == UPLOADED,
+            JobEvent.message.like(f"{platform} v{plan_version} %"),
+        )):
+            return False
+        log_event(session, video_id, UPLOADED, "done", message)
+        session.commit()
+    return True
 
 
 def _finish_if_all_packed(session, video: Video) -> None:
@@ -130,11 +144,16 @@ def export_shopee_packs() -> int:
 
                 where = f"Drive: {drive_link}" if drive_link else f"File: {target}"
                 note = f"Paket {label} siap unggah manual. {HINT}.\n{where}\n\n{caption}"
+                keyboard = {"inline_keyboard": [[{
+                    "text": "✅ Sudah diunggah",
+                    "callback_data": f"u:{video.id}:{render.plan_version}:{platform.value}",
+                }]]}
                 for chat_id in sorted(approver_ids()):
                     if target.stat().st_size > MAX_FILE_BYTES:
-                        send_message(chat_id, f"Video lebih dari 49 MB, unduh dari link di bawah.\n{note}"[:4000])
+                        text = f"Video lebih dari 49 MB, unduh dari link di bawah.\n{note}"[:4000]
+                        send_message(chat_id, text, reply_markup=keyboard)
                     else:
-                        send_video(chat_id, str(target), note[:1000])
+                        send_video(chat_id, str(target), note[:1000], reply_markup=keyboard)
 
                 log_event(session, video.id, step, "done", tag)
                 session.commit()

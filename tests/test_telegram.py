@@ -61,9 +61,9 @@ def _cb_payload(
 
 @pytest.mark.parametrize(
     "action,approved,status_text,mark",
-    [("a", True, "Disetujui", "✅ Disetujui"), ("r", False, "Ditolak", "❌ Ditolak")],
+    [("a", True, "Disetujui", "✅ Disetujui")],
 )
-def test_callback_approved_and_rejected(client, monkeypatch, action, approved, status_text, mark):
+def test_callback_approved(client, monkeypatch, action, approved, status_text, mark):
     decide_calls = []
     cb_answers = []
     caption_edits = []
@@ -260,3 +260,58 @@ def test_poll_once_advances_offset_and_survives_handler_errors(monkeypatch):
     monkeypatch.setattr(telegram, "handle_update", fake_handle)
     assert telegram_poll.poll_once(None) == 12
     assert handled == [10, 11]
+
+
+def _post(client, update):
+    res = client.post("/telegram/webhook", headers={"X-Telegram-Bot-Api-Secret-Token": "dummy-secret"}, json=update)
+    assert res.status_code == 200
+
+
+@pytest.fixture()
+def spies(monkeypatch):
+    calls = {"decide": [], "answers": [], "messages": [], "edits": [], "uploaded": []}
+    monkeypatch.setattr(telegram, "decide", lambda vid, ver, **kw: calls["decide"].append((vid, ver, kw)) or "ok")
+    monkeypatch.setattr(telegram, "answer_callback", lambda cid, text: calls["answers"].append(text))
+    monkeypatch.setattr(telegram, "send_message", lambda chat_id, text, **kw: calls["messages"].append((text, kw)))
+    monkeypatch.setattr(telegram, "edit_caption", lambda cid, mid, cap: calls["edits"].append(cap))
+    import sebar.publish.shopee_pack as packs
+
+    monkeypatch.setattr(packs, "mark_uploaded", lambda *a: calls["uploaded"].append(a) or True)
+    return calls
+
+
+def _reply(text, prompt, from_id=123):
+    return {"update_id": 2, "message": {
+        "message_id": 50, "from": {"id": from_id}, "chat": {"id": 123}, "text": text,
+        "reply_to_message": {"message_id": 49, "text": prompt},
+    }}
+
+
+def test_reject_button_asks_for_reason_without_deciding(client, spies):
+    _post(client, _cb_payload(from_id=123, chat_id=123, data="r:7:2"))
+    assert spies["decide"] == []
+    text, kw = spies["messages"][0]
+    assert "Alasan penolakan video #7 v2" in text
+    assert kw["reply_markup"]["force_reply"] is True
+    assert spies["answers"] == ["Tulis alasan penolakan"]
+
+
+@pytest.mark.parametrize("reply,note", [("Hook kurang kuat", "Hook kurang kuat"), ("-", None)])
+def test_reason_reply_rejects_with_note(client, spies, reply, note):
+    prompt = "Alasan penolakan video #7 v2: balas pesan ini dengan alasannya"
+    _post(client, _reply(reply, prompt))
+    assert spies["decide"] == [(7, 2, {"approved": False, "decided_by": "123", "note": note})]
+    assert spies["messages"][0][0].startswith("❌ Ditolak")
+
+
+def test_reason_reply_ignored_from_stranger_or_unrelated_message(client, spies):
+    _post(client, _reply("alasan", "Alasan penolakan video #7 v2", from_id=999))
+    _post(client, _reply("halo", "pesan lain"))
+    assert spies["decide"] == []
+
+
+def test_uploaded_button_records_and_marks_message(client, spies):
+    _post(client, _cb_payload(from_id=123, chat_id=123, data="u:7:2:tiktok", caption="Paket TikTok"))
+    assert spies["uploaded"] == [(7, 2, "tiktok", "123")]
+    assert spies["answers"] == ["Dicatat"]
+    assert spies["edits"] == ["Paket TikTok\n\n✅ Sudah diunggah"]

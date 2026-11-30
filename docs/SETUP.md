@@ -233,6 +233,10 @@ Bawaan `AUTO_PUBLISH=false`: setiap platform (YouTube Shorts, Instagram Reels, T
 - `SARAN GAYA LAGU`: pilih lagunya di aplikasi
 - `PRODUK DI KERANJANG KUNING` (TikTok, Shopee) atau `PRODUK YANG DITAUTKAN` (YouTube, Instagram): nama, harga, SKU, dan link produk
 
+Setelah diunggah, tekan **✅ Sudah diunggah** di pesan paketnya. Laporan mingguan menghitungnya sebagai terposting.
+
+Menolak video: tekan **❌ Tolak**, lalu balas pesan dari bot dengan alasannya (misalnya "hook kurang kuat, potong bagian awal"). Rencana edit baru dibuat mengikuti alasan itu. Ketik `-` untuk menolak tanpa alasan.
+
 Telegram hanya bisa mengirim video di bawah 49 MB. Supaya semua paket bisa diunduh dari HP, aktifkan salinan ke Google Drive:
 1. Di Google Cloud Console, aktifkan **Google Drive API** di project yang sama dengan OAuth client (`YOUTUBE_CLIENT_ID/SECRET`).
 2. Jalankan `python -m scripts.drive_oauth`, login dengan akun Google tempat paket akan disimpan, lalu salin `DRIVE_REFRESH_TOKEN=...` ke `.env`.

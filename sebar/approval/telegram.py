@@ -14,7 +14,11 @@ from sebar.approval.decide import decide
 
 router = APIRouter()
 
-_CALLBACK_RE = re.compile(r"^[ar]:\d+:\d+$")
+_APPROVE_RE = re.compile(r"^a:(\d+):(\d+)$")
+_ASK_REASON_RE = re.compile(r"^r:(\d+):(\d+)$")
+_UPLOADED_RE = re.compile(r"^u:(\d+):(\d+):(youtube|instagram|shopee|tiktok)$")
+_REASON_PROMPT_RE = re.compile(r"Alasan penolakan video #(\d+) v(\d+)")
+NO_REASON = "-"
 
 
 def approver_ids() -> set[int]:
@@ -162,47 +166,75 @@ def handle_update(update: dict) -> None:
 
     message = update.get("message") or {}
     chat_id = (message.get("chat") or {}).get("id")
+    from_id = (message.get("from") or {}).get("id")
     if chat_id in approvers and message.get("text") == "/ping":
         send_message(chat_id, "pong")
+    if chat_id in approvers and from_id in approvers:
+        _handle_reason_reply(chat_id, str(from_id), message)
 
     cb = update.get("callback_query")
-    if cb:
-        from_id = (cb.get("from") or {}).get("id")
-        cb_msg = cb.get("message") or {}
-        cb_chat_id = (cb_msg.get("chat") or {}).get("id")
+    if not cb:
+        return
+    from_id = (cb.get("from") or {}).get("id")
+    cb_msg = cb.get("message") or {}
+    cb_chat_id = (cb_msg.get("chat") or {}).get("id")
+    if from_id not in approvers or cb_chat_id not in approvers:
+        return
+    data = cb.get("data") or ""
+    cb_id = cb.get("id") or ""
 
-        if from_id in approvers and cb_chat_id in approvers:
-            data = cb.get("data") or ""
-            if _CALLBACK_RE.match(data):
-                action, vid_str, ver_str = data.split(":")
-                video_id = int(vid_str)
-                plan_version = int(ver_str)
-                approved = action == "a"
+    if m := _ASK_REASON_RE.match(data):
+        send_message(
+            cb_chat_id,
+            f"Alasan penolakan video #{m.group(1)} v{m.group(2)}: balas pesan ini dengan alasannya, "
+            f"atau ketik {NO_REASON} untuk menolak tanpa alasan.",
+            reply_markup={"force_reply": True, "input_field_placeholder": "Alasan penolakan"},
+        )
+        answer_callback(cb_id, "Tulis alasan penolakan")
+        return
 
-                outcome = decide(
-                    video_id,
-                    plan_version,
-                    approved=approved,
-                    decided_by=str(from_id),
-                )
+    if m := _UPLOADED_RE.match(data):
+        from sebar.publish.shopee_pack import mark_uploaded
 
-                cb_id = cb.get("id") or ""
-                if outcome == "ok":
-                    status_text = "Disetujui" if approved else "Ditolak"
-                    answer_callback(cb_id, status_text)
-                    msg_id = cb_msg.get("message_id")
-                    if msg_id and cb_chat_id:
-                        old_caption = (
-                            cb_msg.get("caption") or cb_msg.get("text") or ""
-                        )
-                        mark = "✅ Disetujui" if approved else "❌ Ditolak"
-                        new_caption = (
-                            f"{old_caption}\n\n{mark}"
-                            if old_caption
-                            else mark
-                        )
-                        edit_caption(cb_chat_id, msg_id, new_caption)
-                elif outcome == "already_decided":
-                    answer_callback(cb_id, "Sudah diproses")
-                elif outcome == "stale":
-                    answer_callback(cb_id, "Versi sudah kedaluwarsa")
+        new = mark_uploaded(int(m.group(1)), int(m.group(2)), m.group(3), str(from_id))
+        answer_callback(cb_id, "Dicatat" if new else "Sudah dicatat")
+        _mark_message(cb_chat_id, cb_msg, "✅ Sudah diunggah")
+        return
+
+    if m := _APPROVE_RE.match(data):
+        _approve(cb_id, cb_chat_id, cb_msg, int(m.group(1)), int(m.group(2)), str(from_id))
+
+
+def _handle_reason_reply(chat_id: int, from_id: str, message: dict) -> None:
+    replied = (message.get("reply_to_message") or {}).get("text") or ""
+    m = _REASON_PROMPT_RE.search(replied)
+    text = (message.get("text") or "").strip()
+    if not m or not text:
+        return
+    note = None if text == NO_REASON else text[:1000]
+    outcome = decide(int(m.group(1)), int(m.group(2)), approved=False, decided_by=from_id, note=note)
+    replies = {
+        "ok": "❌ Ditolak. Rencana edit baru dibuat" + (" dengan catatan ini." if note else "."),
+        "already_decided": "Video ini sudah diputuskan sebelumnya.",
+        "stale": "Versi ini sudah kedaluwarsa.",
+    }
+    send_message(chat_id, replies[outcome])
+
+
+def _approve(cb_id: str, chat_id: int, cb_msg: dict, video_id: int, plan_version: int, by: str) -> None:
+    outcome = decide(video_id, plan_version, approved=True, decided_by=by)
+    if outcome == "ok":
+        answer_callback(cb_id, "Disetujui")
+        _mark_message(chat_id, cb_msg, "✅ Disetujui")
+    elif outcome == "already_decided":
+        answer_callback(cb_id, "Sudah diproses")
+    elif outcome == "stale":
+        answer_callback(cb_id, "Versi sudah kedaluwarsa")
+
+
+def _mark_message(chat_id: int, cb_msg: dict, mark: str) -> None:
+    msg_id = cb_msg.get("message_id")
+    if not msg_id:
+        return
+    old = cb_msg.get("caption") or cb_msg.get("text") or ""
+    edit_caption(chat_id, msg_id, f"{old}\n\n{mark}" if old else mark)

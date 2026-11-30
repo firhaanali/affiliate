@@ -4,7 +4,7 @@ import datetime as dt
 
 from sqlalchemy import func, select
 
-from db.models import Approval, ApprovalStatus, Post, PostStatus, Render, Video
+from db.models import Approval, ApprovalStatus, JobEvent, Post, PostStatus, Render, Video
 from db.session import get_session
 from sebar.alerts import notify_approvers
 
@@ -25,9 +25,11 @@ def weekly_counts(now: dt.datetime) -> dict[str, int]:
             "processed": session.scalar(select(func.count(Video.id)).where(Video.created_at >= since)) or 0,
             "approved": decided(ApprovalStatus.approved),
             "rejected": decided(ApprovalStatus.rejected),
-            "published": session.scalar(
+            "published": (session.scalar(
                 select(func.count(Post.id)).where(Post.status == PostStatus.published, Post.published_at >= since)
-            ) or 0,
+            ) or 0) + (session.scalar(
+                select(func.count(JobEvent.id)).where(JobEvent.step == "uploaded", JobEvent.created_at >= since)
+            ) or 0),
         }
 
 

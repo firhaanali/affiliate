@@ -95,6 +95,13 @@ def _peak_times() -> str:
     return "customised"
 
 
+def _drive_packs() -> str:
+    from sebar.publish.drive_export import _service
+
+    _service()
+    return "refresh token valid"
+
+
 CHECKS = [
     ("database", _db),
     ("redis", _redis),
@@ -105,21 +112,34 @@ CHECKS = [
     ("telegram token", lambda: _require(settings.telegram_bot_token, "TELEGRAM_BOT_TOKEN")),
     ("telegram approvers", _approvers),
     ("drive", _drive),
+]
+DRIVE_PACK_CHECKS = [("drive packs", _drive_packs)]
+AUTO_PUBLISH_CHECKS = [
     ("youtube account", _youtube),
     ("instagram account", lambda: _account(Platform.instagram)),
     ("peak times", _peak_times),
 ]
 
 
+def active_checks() -> list:
+    checks = list(CHECKS)
+    if settings.drive_refresh_token:
+        checks += DRIVE_PACK_CHECKS
+    if settings.auto_publish:
+        checks += AUTO_PUBLISH_CHECKS
+    return checks
+
+
 def main() -> int:
     failed = 0
-    for name, check in CHECKS:
+    for name, check in active_checks():
         try:
             print(f"OK    {name}: {check()}")
         except Exception as exc:
             failed += 1
             print(f"FAIL  {name}: {type(exc).__name__}: {exc}"[:200])
     print(f"DRY_RUN={settings.dry_run}" + ("" if settings.dry_run else "  (live publishing is ON)"))
+    print(f"AUTO_PUBLISH={settings.auto_publish}" + ("" if settings.auto_publish else "  (manual packs, account checks skipped)"))
     return 1 if failed else 0
 
 

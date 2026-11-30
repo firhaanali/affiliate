@@ -13,6 +13,26 @@ log = get_logger(__name__)
 
 celery_app = Celery("sebar", broker=settings.redis_url, backend=settings.redis_url)
 
+AUTO_PUBLISH_TASKS = {
+    "schedule-approved": {"task": "sebar.schedule_approved", "schedule": 60.0},
+    "publish-due": {"task": "sebar.publish_due", "schedule": 60.0},
+    "refresh-instagram-token": {"task": "sebar.refresh_instagram_token", "schedule": 86400.0},
+}
+
+
+def beat_schedule(auto_publish: bool) -> dict:
+    schedule = {
+        "sweep-stuck": {"task": "sebar.sweep_stuck", "schedule": 600.0},
+        "scan-drive": {"task": "sebar.scan_drive", "schedule": 900.0},
+        "send-approvals": {"task": "sebar.send_approvals", "schedule": 60.0},
+        "archive-drive": {"task": "sebar.archive_drive", "schedule": 300.0},
+        "send-alerts": {"task": "sebar.send_alerts", "schedule": 60.0},
+        "export-packs": {"task": "sebar.export_packs", "schedule": 300.0},
+        "weekly-report": {"task": "sebar.weekly_report", "schedule": crontab(hour=8, minute=0, day_of_week="mon")},
+    }
+    return {**schedule, **AUTO_PUBLISH_TASKS} if auto_publish else schedule
+
+
 celery_app.conf.update(
     task_default_queue="light",
     task_routes={"sebar.run_step": {"queue": "heavy"}},
@@ -27,18 +47,7 @@ celery_app.conf.update(
     task_time_limit=60 * 30,
     task_soft_time_limit=60 * 25,
     worker_max_tasks_per_child=20,
-    beat_schedule={
-        "sweep-stuck": {"task": "sebar.sweep_stuck", "schedule": 600.0},
-        "scan-drive": {"task": "sebar.scan_drive", "schedule": 900.0},
-        "send-approvals": {"task": "sebar.send_approvals", "schedule": 60.0},
-        "schedule-approved": {"task": "sebar.schedule_approved", "schedule": 60.0},
-        "publish-due": {"task": "sebar.publish_due", "schedule": 60.0},
-        "refresh-instagram-token": {"task": "sebar.refresh_instagram_token", "schedule": 86400.0},
-        "archive-drive": {"task": "sebar.archive_drive", "schedule": 300.0},
-        "send-alerts": {"task": "sebar.send_alerts", "schedule": 60.0},
-        "export-packs": {"task": "sebar.export_packs", "schedule": 300.0},
-        "weekly-report": {"task": "sebar.weekly_report", "schedule": crontab(hour=8, minute=0, day_of_week="mon")},
-    },
+    beat_schedule=beat_schedule(settings.auto_publish),
 )
 
 

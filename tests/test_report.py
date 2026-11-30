@@ -53,3 +53,12 @@ def test_counts_only_last_seven_days_and_videos_not_renders(env):
     assert counts == {"processed": 2, "approved": 1, "rejected": 1, "published": 2}
     assert len(env) == 1
     assert "Disetujui: 1" in env[0] and "Ditolak: 1" in env[0] and "Video masuk: 2" in env[0]
+
+
+def test_beat_runs_publish_tasks_only_with_auto_publish():
+    from sebar.celery_app import AUTO_PUBLISH_TASKS, beat_schedule
+
+    manual = beat_schedule(False)
+    assert not set(AUTO_PUBLISH_TASKS) & set(manual)
+    assert {"export-packs", "weekly-report", "send-approvals"} <= set(manual)
+    assert set(AUTO_PUBLISH_TASKS) <= set(beat_schedule(True))

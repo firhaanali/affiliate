@@ -18,7 +18,7 @@ from db.models import (
     VideoStatus,
 )
 from db.session import get_session
-from sebar import alerts
+from affiliate import alerts
 
 
 @pytest.fixture()

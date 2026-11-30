@@ -24,18 +24,18 @@ from db.models import (
     VideoStatus,
 )
 from db.session import get_session
-import sebar.handlers  # noqa: F401
-from sebar.handlers import render as render_handler_module
-from sebar.qc.checks import (
+import affiliate.handlers  # noqa: F401
+from affiliate.handlers import render as render_handler_module
+from affiliate.qc.checks import (
     LOUDNESS_TOLERANCE_LU,
     check_render,
     integrated_loudness,
     probe,
 )
-from sebar.specs import load_brand, load_platforms
+from affiliate.specs import load_brand, load_platforms
 from tests.test_planner import VALID
 
-qc_module = sys.modules["sebar.handlers.qc"]
+qc_module = sys.modules["affiliate.handlers.qc"]
 
 pytestmark = pytest.mark.skipif(
     shutil.which("ffmpeg") is None, reason="ffmpeg missing"

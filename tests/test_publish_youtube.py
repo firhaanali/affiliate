@@ -10,8 +10,8 @@ import httpx
 import pytest
 
 from config.settings import settings
-from sebar.publish import PermanentPublishError, PublishError
-from sebar.publish import youtube
+from affiliate.publish import PermanentPublishError, PublishError
+from affiliate.publish import youtube
 
 
 def _make_http_error(status: int, reason: str, details_reason: str | None = None) -> HttpError:

@@ -3,7 +3,7 @@ from __future__ import annotations
 from google_auth_oauthlib.flow import InstalledAppFlow
 
 from scripts.youtube_oauth import _client_config
-from sebar.publish.drive_export import SCOPES
+from affiliate.publish.drive_export import SCOPES
 
 
 def main() -> None:

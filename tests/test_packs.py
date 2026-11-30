@@ -12,7 +12,7 @@ import db.session
 from config.settings import settings
 from db.models import Base, EditPlan, JobEvent, Platform, Product, Render, SourceType, Video, VideoStatus
 from db.session import get_session
-from sebar.publish import packs
+from affiliate.publish import packs
 
 
 @pytest.fixture()
@@ -180,7 +180,7 @@ def test_pack_lists_every_product_of_the_video(env):
 
 
 def test_cover_is_copied_and_sent_before_the_video(env, monkeypatch):
-    from sebar.render.cover import cover_path
+    from affiliate.render.cover import cover_path
 
     with get_session() as s:
         render_file = Path(s.scalars(select(Render)).first().file_path)

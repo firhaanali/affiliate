@@ -7,8 +7,8 @@ from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException
 
 from config.settings import settings
 from db.models import PostStatus
-from sebar.approval.telegram import router as telegram_router
-from sebar.status import get_posts, get_summary, get_video_detail, get_videos
+from affiliate.approval.telegram import router as telegram_router
+from affiliate.status import get_posts, get_summary, get_video_detail, get_videos
 
 app = FastAPI(title="Sebar")
 app.include_router(telegram_router)

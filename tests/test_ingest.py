@@ -9,9 +9,9 @@ from sqlalchemy.pool import StaticPool
 from config.settings import settings
 import db.session
 from db.models import Base, Product, SourceType, Video, VideoStatus
-from sebar.celery_app import scan_drive
-from sebar.ingest.drive import DriveFile, download
-from sebar.ingest.scan import parse_sku, parse_skus, scan_folder
+from affiliate.celery_app import scan_drive
+from affiliate.ingest.drive import DriveFile, download
+from affiliate.ingest.scan import parse_sku, parse_skus, scan_folder
 
 
 @pytest.fixture()
@@ -64,16 +64,16 @@ def test_new_file_creates_one_video_and_dispatches(db_session, tmp_path, monkeyp
         md5="md5_checksum_1",
         size=1024,
     )
-    monkeypatch.setattr("sebar.ingest.drive.list_videos", lambda folder_id: [fake_file])
+    monkeypatch.setattr("affiliate.ingest.drive.list_videos", lambda folder_id: [fake_file])
 
     def fake_download(file_id, dest):
         dest.write_bytes(b"sample video bytes")
 
-    monkeypatch.setattr("sebar.ingest.drive.download", fake_download)
+    monkeypatch.setattr("affiliate.ingest.drive.download", fake_download)
 
     dispatched = []
     monkeypatch.setattr(
-        "sebar.ingest.scan.dispatch_next",
+        "affiliate.ingest.scan.dispatch_next",
         lambda vid, status: dispatched.append((vid, status)),
     )
 
@@ -108,15 +108,15 @@ def test_second_scan_creates_nothing(db_session, tmp_path, monkeypatch):
         md5="md5_checksum_1",
         size=1024,
     )
-    monkeypatch.setattr("sebar.ingest.drive.list_videos", lambda folder_id: [fake_file])
+    monkeypatch.setattr("affiliate.ingest.drive.list_videos", lambda folder_id: [fake_file])
     monkeypatch.setattr(
-        "sebar.ingest.drive.download",
+        "affiliate.ingest.drive.download",
         lambda file_id, dest: dest.write_bytes(b"content"),
     )
 
     dispatched = []
     monkeypatch.setattr(
-        "sebar.ingest.scan.dispatch_next",
+        "affiliate.ingest.scan.dispatch_next",
         lambda vid, status: dispatched.append((vid, status)),
     )
 
@@ -142,13 +142,13 @@ def test_same_md5_under_different_drive_id_is_skipped(
     file2 = DriveFile(id="drive_2", name="REUPLOAD.mp4", md5="md5_duplicate", size=500)
 
     monkeypatch.setattr(
-        "sebar.ingest.drive.list_videos", lambda folder_id: [file1, file2]
+        "affiliate.ingest.drive.list_videos", lambda folder_id: [file1, file2]
     )
     monkeypatch.setattr(
-        "sebar.ingest.drive.download",
+        "affiliate.ingest.drive.download",
         lambda file_id, dest: dest.write_bytes(b"video"),
     )
-    monkeypatch.setattr("sebar.ingest.scan.dispatch_next", lambda vid, st: True)
+    monkeypatch.setattr("affiliate.ingest.scan.dispatch_next", lambda vid, st: True)
 
     count = scan_folder()
     assert count == 1
@@ -169,7 +169,7 @@ def test_failed_download_leaves_no_video_and_no_part_file(
     file_ok = DriveFile(id="f_ok", name="OK.mp4", md5="md5_ok", size=200)
 
     monkeypatch.setattr(
-        "sebar.ingest.drive.list_videos", lambda folder_id: [file_fail, file_ok]
+        "affiliate.ingest.drive.list_videos", lambda folder_id: [file_fail, file_ok]
     )
 
     def simulated_download(file_id, dest):
@@ -180,10 +180,10 @@ def test_failed_download_leaves_no_video_and_no_part_file(
             raise IOError("connection reset mid-download")
         part.replace(dest)
 
-    monkeypatch.setattr("sebar.ingest.drive.download", simulated_download)
+    monkeypatch.setattr("affiliate.ingest.drive.download", simulated_download)
     dispatched = []
     monkeypatch.setattr(
-        "sebar.ingest.scan.dispatch_next",
+        "affiliate.ingest.scan.dispatch_next",
         lambda vid, st: dispatched.append((vid, st)),
     )
 
@@ -209,7 +209,7 @@ def test_part_is_never_visible_at_final_path(tmp_path, monkeypatch):
     part = dest.with_suffix(".mp4.part")
 
     mock_service = MagicMock()
-    monkeypatch.setattr("sebar.ingest.drive.get_drive_service", lambda: mock_service)
+    monkeypatch.setattr("affiliate.ingest.drive.get_drive_service", lambda: mock_service)
 
     class FakeDownloader:
         def __init__(self, fd):
@@ -224,7 +224,7 @@ def test_part_is_never_visible_at_final_path(tmp_path, monkeypatch):
             return MagicMock(), (self.step >= 2)
 
     monkeypatch.setattr(
-        "sebar.ingest.drive.MediaIoBaseDownload",
+        "affiliate.ingest.drive.MediaIoBaseDownload",
         lambda fd, req: FakeDownloader(fd),
     )
 
@@ -246,7 +246,7 @@ def test_part_is_never_visible_at_final_path(tmp_path, monkeypatch):
             raise RuntimeError("disk full")
 
     monkeypatch.setattr(
-        "sebar.ingest.drive.MediaIoBaseDownload",
+        "affiliate.ingest.drive.MediaIoBaseDownload",
         lambda fd, req: FailingDownloader(fd),
     )
 
@@ -258,7 +258,7 @@ def test_part_is_never_visible_at_final_path(tmp_path, monkeypatch):
 
 
 def test_scan_drive_celery_task(monkeypatch):
-    monkeypatch.setattr("sebar.ingest.scan.scan_folder", lambda: 3)
+    monkeypatch.setattr("affiliate.ingest.scan.scan_folder", lambda: 3)
     assert scan_drive() == 3
 
 
@@ -272,11 +272,11 @@ def test_sku_missing_still_ingests(db_session, tmp_path, monkeypatch):
         md5="md5_no_sku",
         size=1024,
     )
-    monkeypatch.setattr("sebar.ingest.drive.list_videos", lambda folder_id: [fake_file])
+    monkeypatch.setattr("affiliate.ingest.drive.list_videos", lambda folder_id: [fake_file])
     monkeypatch.setattr(
-        "sebar.ingest.drive.download", lambda fid, dest: dest.write_bytes(b"ok")
+        "affiliate.ingest.drive.download", lambda fid, dest: dest.write_bytes(b"ok")
     )
-    monkeypatch.setattr("sebar.ingest.scan.dispatch_next", lambda vid, st: True)
+    monkeypatch.setattr("affiliate.ingest.scan.dispatch_next", lambda vid, st: True)
 
     count = scan_folder()
     assert count == 1
@@ -296,9 +296,9 @@ def test_music_folder_videos_are_marked_without_narration(db_session, tmp_path, 
         "folder_final": DriveFile(id="d1", name="GMS-ALYA-01.mp4", md5="m1", size=1),
         "folder_music": DriveFile(id="d2", name="GMS-ALYA-02.mp4", md5="m2", size=1),
     }
-    monkeypatch.setattr("sebar.ingest.drive.list_videos", lambda folder_id: [files[folder_id]])
-    monkeypatch.setattr("sebar.ingest.drive.download", lambda file_id, dest: dest.write_bytes(b"x"))
-    monkeypatch.setattr("sebar.ingest.scan.dispatch_next", lambda vid, status: True)
+    monkeypatch.setattr("affiliate.ingest.drive.list_videos", lambda folder_id: [files[folder_id]])
+    monkeypatch.setattr("affiliate.ingest.drive.download", lambda file_id, dest: dest.write_bytes(b"x"))
+    monkeypatch.setattr("affiliate.ingest.scan.dispatch_next", lambda vid, status: True)
 
     assert scan_folder() == 2
     with db.session.get_session() as s:
@@ -310,9 +310,9 @@ def test_multi_product_file_stores_primary_and_extra_skus(db_session, tmp_path, 
     monkeypatch.setattr(settings, "media_dir", str(tmp_path))
     monkeypatch.setattr(settings, "drive_final_folder_id", "folder_test")
     fake_file = DriveFile(id="d2", name="sepatu-01+kaoskaki-02.mp4", md5="m2", size=1)
-    monkeypatch.setattr("sebar.ingest.drive.list_videos", lambda folder_id: [fake_file])
-    monkeypatch.setattr("sebar.ingest.drive.download", lambda file_id, dest: dest.write_bytes(b"v"))
-    monkeypatch.setattr("sebar.ingest.scan.dispatch_next", lambda vid, status: None)
+    monkeypatch.setattr("affiliate.ingest.drive.list_videos", lambda folder_id: [fake_file])
+    monkeypatch.setattr("affiliate.ingest.drive.download", lambda file_id, dest: dest.write_bytes(b"v"))
+    monkeypatch.setattr("affiliate.ingest.scan.dispatch_next", lambda vid, status: None)
     assert scan_folder() == 1
     with db.session.get_session() as s:
         v = s.scalars(select(Video)).one()

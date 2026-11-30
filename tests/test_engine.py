@@ -7,7 +7,7 @@ from sqlalchemy.pool import StaticPool
 
 import db.session
 from db.models import Base, JobEvent, SourceType, Video, VideoStatus
-from sebar import engine
+from affiliate import engine
 
 S = VideoStatus
 
@@ -134,7 +134,7 @@ def test_duplicate_registration_rejected(env):
 
 
 def test_pipeline_steps_use_the_heavy_queue_and_periodic_tasks_the_light_one():
-    from sebar.celery_app import celery_app
+    from affiliate.celery_app import celery_app
 
-    assert celery_app.conf.task_routes["sebar.run_step"] == {"queue": "heavy"}
+    assert celery_app.conf.task_routes["affiliate.run_step"] == {"queue": "heavy"}
     assert celery_app.conf.task_default_queue == "light"

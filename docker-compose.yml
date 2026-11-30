@@ -42,15 +42,15 @@ services:
 
   worker-heavy:
     <<: *app
-    command: celery -A sebar.celery_app worker -Q heavy -n heavy@%h --loglevel=info --concurrency=1
+    command: celery -A affiliate.celery_app worker -Q heavy -n heavy@%h --loglevel=info --concurrency=1
 
   worker-light:
     <<: *app
-    command: celery -A sebar.celery_app worker -Q light -n light@%h --loglevel=info --concurrency=2
+    command: celery -A affiliate.celery_app worker -Q light -n light@%h --loglevel=info --concurrency=2
 
   beat:
     <<: *app
-    command: celery -A sebar.celery_app beat --loglevel=info
+    command: celery -A affiliate.celery_app beat --loglevel=info
 
 volumes:
   pgdata:

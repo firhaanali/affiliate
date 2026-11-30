@@ -10,10 +10,10 @@ from db.models import (
     Base, EditPlan, Platform, Post, PostStatus, QcStatus, Render, SourceType, Video, VideoStatus,
 )
 from db.session import get_session
-from sebar.publish import PermanentPublishError, PublishError
-from sebar.publish import runner, schedule
-from sebar.publish.runner import BACKOFF, publish_due
-from sebar.publish.schedule import PeakTimes, aware, next_slot, schedule_approved
+from affiliate.publish import PermanentPublishError, PublishError
+from affiliate.publish import runner, schedule
+from affiliate.publish.runner import BACKOFF, publish_due
+from affiliate.publish.schedule import PeakTimes, aware, next_slot, schedule_approved
 
 UTC = dt.timezone.utc
 MON_07_WIB = dt.datetime(2026, 11, 2, 0, 0, tzinfo=UTC)

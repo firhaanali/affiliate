@@ -9,13 +9,13 @@ from sqlalchemy.pool import StaticPool
 from config.settings import settings
 import db.session
 from db.models import Base, SourceType, Transcript, Video, VideoStatus
-from sebar import engine
-from sebar.analysis.transcribe import (
+from affiliate import engine
+from affiliate.analysis.transcribe import (
     TranscriptResult,
     format_srt_time,
     transcribe,
 )
-from sebar.handlers.analyze import analyze
+from affiliate.handlers.analyze import analyze
 
 
 class FakeWord:
@@ -87,7 +87,7 @@ def test_srt_output_for_two_segments(monkeypatch):
         [FakeWord("Selamat", 3.0, 4.0), FakeWord("datang", 4.0, 5.0)],
     )
     fake_model = FakeWhisperModel([seg1, seg2], FakeInfo(language="id", duration=5.5))
-    monkeypatch.setattr("sebar.analysis.transcribe._model", lambda: fake_model)
+    monkeypatch.setattr("affiliate.analysis.transcribe._model", lambda: fake_model)
 
     result = transcribe(Path("/fake/video.mp4"))
     assert result.language == "id"
@@ -108,7 +108,7 @@ def test_words_list_shape(monkeypatch):
         [FakeWord(" Gamis ", 0.0, 0.8), FakeWord("Alya", 0.9, 2.0)],
     )
     fake_model = FakeWhisperModel([seg])
-    monkeypatch.setattr("sebar.analysis.transcribe._model", lambda: fake_model)
+    monkeypatch.setattr("affiliate.analysis.transcribe._model", lambda: fake_model)
 
     result = transcribe(Path("/fake/video.mp4"))
     assert len(result.words) == 2
@@ -122,7 +122,7 @@ def test_words_list_shape(monkeypatch):
 
 def test_empty_speech(monkeypatch):
     fake_model = FakeWhisperModel([], FakeInfo(language="id", duration=12.0))
-    monkeypatch.setattr("sebar.analysis.transcribe._model", lambda: fake_model)
+    monkeypatch.setattr("affiliate.analysis.transcribe._model", lambda: fake_model)
 
     result = transcribe(Path("/fake/silent.mp4"))
     assert result.srt == ""
@@ -156,7 +156,7 @@ def test_handler_stores_and_replaces_transcript(db_session, tmp_path, monkeypatc
         words=[{"word": "Versi", "start": 0.0, "end": 0.5}],
         duration_s=15.0,
     )
-    monkeypatch.setattr("sebar.handlers.analyze.transcribe", lambda path: fake_res_1)
+    monkeypatch.setattr("affiliate.handlers.analyze.transcribe", lambda path: fake_res_1)
 
     assert analyze(1) is None
 
@@ -179,7 +179,7 @@ def test_handler_stores_and_replaces_transcript(db_session, tmp_path, monkeypatc
         ],
         duration_s=15.5,
     )
-    monkeypatch.setattr("sebar.handlers.analyze.transcribe", lambda path: fake_res_2)
+    monkeypatch.setattr("affiliate.handlers.analyze.transcribe", lambda path: fake_res_2)
 
     assert analyze(1) is None
 
@@ -234,7 +234,7 @@ def test_engine_executes_analyze_step(db_session, tmp_path, monkeypatch):
         words=[{"word": "Halo", "start": 0.0, "end": 1.0}],
         duration_s=5.0,
     )
-    monkeypatch.setattr("sebar.handlers.analyze.transcribe", lambda path: fake_res)
+    monkeypatch.setattr("affiliate.handlers.analyze.transcribe", lambda path: fake_res)
     monkeypatch.setattr(engine, "dispatch_next", lambda vid, status: True)
 
     status_out = engine.execute_step(3, "analyze")

@@ -9,7 +9,7 @@ import db.session
 from config.settings import settings
 from db.models import Base, JobEvent, SourceType, Video, VideoStatus
 from db.session import get_session
-from sebar.ingest import archive, drive
+from affiliate.ingest import archive, drive
 
 
 @pytest.fixture()

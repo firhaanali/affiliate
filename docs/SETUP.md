@@ -111,7 +111,7 @@ cp .env.example .env
 
 - [ ] **5.1** Ubah akun Instagram brand menjadi **Business** atau **Creator** (Pengaturan > Jenis akun).
 - [ ] **5.2** Buka developers.facebook.com, buat app baru. App baru hanya mendapat jalur **Unified login** (kasus penggunaan "Kelola pesan & konten di Instagram"); "API setup with Instagram login" tidak tersedia.
-- [ ] **5.3** Di Pengaturan bisnis (business.facebook.com/settings): pastikan akun Instagram dan Halaman Facebook yang terhubung ada di portofolio, buat **pengguna sistem** (Admin) `sebar-uploader`, tambahkan aset app, akun Instagram, dan Halaman (kontrol penuh), lalu **Buat token** dengan kedaluwarsa **Tidak pernah** dan izin `instagram_basic`, `instagram_content_publish`.
+- [ ] **5.3** Di Pengaturan bisnis (business.facebook.com/settings): pastikan akun Instagram dan Halaman Facebook yang terhubung ada di portofolio, buat **pengguna sistem** (Admin) `affiliate-uploader`, tambahkan aset app, akun Instagram, dan Halaman (kontrol penuh), lalu **Buat token** dengan kedaluwarsa **Tidak pernah** dan izin `instagram_basic`, `instagram_content_publish`.
 - [ ] **5.4** Isi token di `.env` (jangan dibagikan):
   ```
   INSTAGRAM_ACCESS_TOKEN=...
@@ -158,7 +158,7 @@ Semua file ini ditaruh di folder `assets/` di proyek.
 
 - [ ] **7.3 LUT (filter warna)**
   - Bawaan repo: `assets/luts/neutral.cube`, LUT identity yang tidak mengubah warna, supaya warna produk di video review tetap asli.
-  - Kalau ingin gaya warna sendiri, ganti isi file itu dengan LUT **.cube** lain (lisensi komersial) dan jalankan `python -m sebar.assets_sync`. Nama file tetap `neutral.cube`, atau ubah `lut.name` di `config/brand.yaml`.
+  - Kalau ingin gaya warna sendiri, ganti isi file itu dengan LUT **.cube** lain (lisensi komersial) dan jalankan `python -m affiliate.assets_sync`. Nama file tetap `neutral.cube`, atau ubah `lut.name` di `config/brand.yaml`.
 
 - [ ] **7.4 Musik (tidak perlu disiapkan)**
   Semua video dirender **tanpa musik latar**. Lagu yang sedang tren dipilih sendiri di aplikasi TikTok, Shopee, Instagram, atau YouTube saat mengunggah, karena musik berlisensi bebas biasanya hanya backsound. Paket tiap video berisi saran gaya lagu.
@@ -166,7 +166,7 @@ Semua file ini ditaruh di folder `assets/` di proyek.
 
 - [ ] **7.6 Daftarkan semua aset ke sistem**
   ```
-  python -m sebar.assets_sync
+  python -m affiliate.assets_sync
   ```
   Jalankan lagi setiap kali menambah atau menghapus file di `assets/`.
 
@@ -177,7 +177,7 @@ Semua file ini ditaruh di folder `assets/` di proyek.
 - [ ] **8.1 Katalog produk**
   1. Salin `data/products.example.csv` menjadi `data/products.csv`.
   2. Isi SKU, nama, harga (angka rupiah), dan link afiliasi di kolom `product_url`. Nama dan harga di video selalu diambil dari sini. Kosongkan harga kalau harganya sering berubah: video dan caption lalu hanya menampilkan nama produk.
-  3. Jalankan: `python -m sebar.products.sync`
+  3. Jalankan: `python -m affiliate.products.sync`
 
 - [ ] **8.2 Nama file video**
   Nama file di Drive harus `SKU.mp4`, misalnya `DEMO-SHOE-001.mp4` (huruf besar/kecil tidak berpengaruh). Kalau satu video mereview beberapa produk, gabungkan SKU-nya dengan `+`, misalnya `SEPATU-01+KAOSKAKI-02.mp4` (maksimal 5). SKU pertama adalah produk utama yang nama dan harganya tampil di video; semua produk masuk ke caption dan daftar keranjang kuning. Setiap SKU harus ada di katalog, kalau tidak video berhenti dengan error.

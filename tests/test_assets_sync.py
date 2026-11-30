@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 import db.session
 from db.models import Asset, AssetType, Base
 from db.session import get_session
-from sebar import assets_sync
+from affiliate import assets_sync
 
 
 @pytest.fixture()

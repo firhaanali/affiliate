@@ -5,12 +5,12 @@ import pytest
 
 from config.settings import settings
 from db.models import Platform
-from sebar.llm.adapter import LLMResponse, get_provider, parse_json_object
-from sebar.llm.anthropic_provider import AnthropicProvider
-from sebar.llm.openrouter_provider import OpenRouterProvider
-from sebar.planner.generate import generate_edit_plan
-from sebar.planner.prompt import SYSTEM_PROMPT
-from sebar.planner.schema import InvalidPlan
+from affiliate.llm.adapter import LLMResponse, get_provider, parse_json_object
+from affiliate.llm.anthropic_provider import AnthropicProvider
+from affiliate.llm.openrouter_provider import OpenRouterProvider
+from affiliate.planner.generate import generate_edit_plan
+from affiliate.planner.prompt import SYSTEM_PROMPT
+from affiliate.planner.schema import InvalidPlan
 
 
 VALID = {
@@ -193,7 +193,7 @@ def test_client_is_lazy_and_sdk_retries_are_disabled(monkeypatch):
         )
     )
     monkeypatch.setattr(
-        "sebar.llm.anthropic_provider.anthropic.Anthropic",
+        "affiliate.llm.anthropic_provider.anthropic.Anthropic",
         lambda **kw: calls.append(kw) or client,
     )
     monkeypatch.setattr(settings, "anthropic_api_key", "dummy")

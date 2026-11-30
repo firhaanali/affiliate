@@ -4,12 +4,12 @@ import subprocess
 
 import pytest
 
-from sebar.planner.schema import InvalidPlan, validate_plan
-from sebar.render.cuts import (
+from affiliate.planner.schema import InvalidPlan, validate_plan
+from affiliate.render.cuts import (
     DEMO_SILENCE_S, KEEP_PAUSE_S, clip_segments, map_interval, pause_removals, subtract, to_output, total,
 )
-from sebar.render.overlays import srt_cues
-from sebar.specs import load_brand, load_platforms
+from affiliate.render.overlays import srt_cues
+from affiliate.specs import load_brand, load_platforms
 from tests.test_planner import VALID
 
 
@@ -85,8 +85,8 @@ def test_plan_cuts_must_sit_inside_trim_and_length_counts_after_cuts():
 @pytest.mark.slow
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg missing")
 def test_render_joins_segments_to_expected_length(tmp_path):
-    from sebar.planner.schema import Audio, Look
-    from sebar.render.graph import render
+    from affiliate.planner.schema import Audio, Look
+    from affiliate.render.graph import render
     from tests.test_render_graph import SPEC
 
     src = tmp_path / "src.mp4"

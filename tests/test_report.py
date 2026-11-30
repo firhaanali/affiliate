@@ -10,7 +10,7 @@ from db.models import (
     Approval, ApprovalStatus, Base, JobEvent, Platform, Post, PostStatus, Render, SourceType, Video, VideoStatus,
 )
 from db.session import get_session
-from sebar import report
+from affiliate import report
 
 NOW = dt.datetime(2026, 11, 30, 1, 0, tzinfo=dt.timezone.utc)
 OLD = NOW - dt.timedelta(days=10)
@@ -56,7 +56,7 @@ def test_counts_only_last_seven_days_and_videos_not_renders(env):
 
 
 def test_beat_runs_publish_tasks_only_with_auto_publish():
-    from sebar.celery_app import AUTO_PUBLISH_TASKS, beat_schedule
+    from affiliate.celery_app import AUTO_PUBLISH_TASKS, beat_schedule
 
     manual = beat_schedule(False)
     assert not set(AUTO_PUBLISH_TASKS) & set(manual)

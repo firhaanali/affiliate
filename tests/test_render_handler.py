@@ -13,8 +13,8 @@ from db.models import (
     Asset, AssetType, Base, EditPlan, Product, Render, SourceType, Transcript, Video, VideoStatus,
 )
 from db.session import get_session
-from sebar.handlers import render as render_module
-from sebar.specs import load_brand
+from affiliate.handlers import render as render_module
+from affiliate.specs import load_brand
 from tests.test_overlays import find_system_font
 from tests.test_planner import VALID
 

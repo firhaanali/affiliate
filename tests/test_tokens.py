@@ -8,7 +8,7 @@ import db.session
 from config.settings import settings
 from db.models import Base, Platform, PlatformAccount
 from db.session import get_session
-from sebar.security import tokens
+from affiliate.security import tokens
 
 
 @pytest.fixture()

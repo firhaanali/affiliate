@@ -7,17 +7,17 @@ from PIL import Image
 import pytest
 
 from db.models import Platform
-from sebar.planner.schema import (
+from affiliate.planner.schema import (
     Audio,
     CtaOverlay,
     HookOverlay,
     Look,
     LowerThirdOverlay,
 )
-from sebar.render.graph import build_filter_graph, render
-from sebar.render.overlays import Cue, build_overlay_chain, srt_cues
-from sebar.render.text import load_font, render_text_png
-from sebar.specs import load_brand, load_platforms
+from affiliate.render.graph import build_filter_graph, render
+from affiliate.render.overlays import Cue, build_overlay_chain, srt_cues
+from affiliate.render.text import load_font, render_text_png
+from affiliate.specs import load_brand, load_platforms
 
 pytestmark = pytest.mark.skipif(
     shutil.which("ffmpeg") is None, reason="ffmpeg missing"
@@ -394,14 +394,14 @@ def test_end_to_end_render_with_overlays(tmp_path, media_5s):
 
 
 def test_strip_unrenderable_removes_emoji_keeps_text():
-    from sebar.render.text import strip_unrenderable
+    from affiliate.render.text import strip_unrenderable
 
     assert strip_unrenderable("Niki ✨ Rp177.000 👗") == "Niki  Rp177.000 "
 
 
 @pytest.mark.parametrize("price,expected", [(189000, "Gamis Casual  Rp189.000"), (None, "Gamis Casual")])
 def test_lower_third_hides_price_when_unknown(tmp_path, monkeypatch, price, expected):
-    import sebar.render.overlays as overlays
+    import affiliate.render.overlays as overlays
 
     texts = []
     original = overlays.render_text_png

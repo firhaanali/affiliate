@@ -35,24 +35,24 @@ from db.models import (
     VideoStatus,
 )
 from db.session import get_session
-import sebar.analysis.transcribe
-from sebar.analysis.transcribe import TranscriptResult
-from sebar.approval import decide as decide_mod
-from sebar.approval import telegram
-from sebar.approval.decide import decide
-from sebar import celery_app
-import sebar.engine
-from sebar.engine import execute_step
-from sebar.handlers import analyze, plan, qc, render
-from sebar.handlers.render import probe_duration
-from sebar.ingest import drive, scan
-from sebar.ingest.drive import DriveFile
-from sebar.llm import adapter as llm_adapter
-from sebar.llm.adapter import LLMResponse
-from sebar.planner import generate as plan_gen
-from sebar.publish.runner import publish_due
-from sebar.publish.schedule import aware, schedule_approved
-import sebar.specs
+import affiliate.analysis.transcribe
+from affiliate.analysis.transcribe import TranscriptResult
+from affiliate.approval import decide as decide_mod
+from affiliate.approval import telegram
+from affiliate.approval.decide import decide
+from affiliate import celery_app
+import affiliate.engine
+from affiliate.engine import execute_step
+from affiliate.handlers import analyze, plan, qc, render
+from affiliate.handlers.render import probe_duration
+from affiliate.ingest import drive, scan
+from affiliate.ingest.drive import DriveFile
+from affiliate.llm import adapter as llm_adapter
+from affiliate.llm.adapter import LLMResponse
+from affiliate.planner import generate as plan_gen
+from affiliate.publish.runner import publish_due
+from affiliate.publish.schedule import aware, schedule_approved
+import affiliate.specs
 
 
 def find_system_font() -> Path:
@@ -80,7 +80,7 @@ def run_dryrun_pipeline(
         raise RuntimeError("settings.dry_run must be True")
 
     t_total_start = time.time()
-    tmp_dir = Path(tempfile.mkdtemp(prefix="sebar_e2e_"))
+    tmp_dir = Path(tempfile.mkdtemp(prefix="affiliate_e2e_"))
 
     orig_media_dir = settings.media_dir
     orig_auto_publish = settings.auto_publish
@@ -96,19 +96,19 @@ def run_dryrun_pipeline(
     orig_plangen_get_provider = plan_gen.get_provider
 
     orig_analyze_transcribe = analyze.transcribe
-    orig_sebar_transcribe = sebar.analysis.transcribe.transcribe
+    orig_pkg_transcribe = affiliate.analysis.transcribe.transcribe
 
     orig_send_video = telegram.send_video
     orig_send_message = telegram.send_message
     orig_edit_caption = telegram.edit_caption
     orig_answer_callback = telegram.answer_callback
 
-    orig_dispatch_engine = sebar.engine.dispatch_next
+    orig_dispatch_engine = affiliate.engine.dispatch_next
     orig_dispatch_scan = scan.dispatch_next
     orig_dispatch_decide = decide_mod.dispatch_next
     orig_run_step_delay = celery_app.run_step.delay
 
-    orig_brand_specs = sebar.specs.load_brand
+    orig_brand_specs = affiliate.specs.load_brand
     orig_brand_render = getattr(render, "load_brand", None)
     orig_brand_qc = getattr(qc, "load_brand", None)
     orig_brand_plan = getattr(plan, "load_brand", None)
@@ -132,14 +132,14 @@ def run_dryrun_pipeline(
         db.session.SessionLocal = SessionLocal
 
         system_font = find_system_font()
-        real_brand = sebar.specs.load_brand()
+        real_brand = affiliate.specs.load_brand()
         brand_with_font = real_brand.model_copy(
             update={
                 "font": str(system_font),
                 "logo": str(tmp_dir / "nonexistent_logo.png"),
             }
         )
-        for mod in (sebar.specs, render, qc, plan, plan_gen):
+        for mod in (affiliate.specs, render, qc, plan, plan_gen):
             if hasattr(mod, "load_brand"):
                 setattr(mod, "load_brand", lambda: brand_with_font)
 
@@ -307,7 +307,7 @@ def run_dryrun_pipeline(
             )
 
         analyze.transcribe = mock_transcribe
-        sebar.analysis.transcribe.transcribe = mock_transcribe
+        affiliate.analysis.transcribe.transcribe = mock_transcribe
 
         telegram.send_video = lambda *a, **k: None
         telegram.send_message = lambda *a, **k: None
@@ -318,13 +318,13 @@ def run_dryrun_pipeline(
         queue: deque[tuple[int, str]] = deque()
 
         def mock_dispatch(vid: int, status: VideoStatus) -> bool:
-            step = sebar.engine._BY_STATUS.get(status)
+            step = affiliate.engine._BY_STATUS.get(status)
             if step is not None:
                 queue.append((vid, step.name))
                 return True
             return False
 
-        sebar.engine.dispatch_next = mock_dispatch
+        affiliate.engine.dispatch_next = mock_dispatch
         scan.dispatch_next = mock_dispatch
         decide_mod.dispatch_next = mock_dispatch
         celery_app.run_step.delay = lambda vid, step_name: queue.append(
@@ -401,7 +401,7 @@ def run_dryrun_pipeline(
                 break
         stage_times["publish"] = time.time() - t0
 
-        from sebar.publish import packs
+        from affiliate.publish import packs
 
         orig_pack_video, orig_pack_message, orig_pack_photo = packs.send_video, packs.send_message, packs.send_photo
         packs.send_video = packs.send_message = packs.send_photo = lambda *a, **k: None
@@ -485,19 +485,19 @@ def run_dryrun_pipeline(
         plan_gen.get_provider = orig_plangen_get_provider
 
         analyze.transcribe = orig_analyze_transcribe
-        sebar.analysis.transcribe.transcribe = orig_sebar_transcribe
+        affiliate.analysis.transcribe.transcribe = orig_pkg_transcribe
 
         telegram.send_video = orig_send_video
         telegram.send_message = orig_send_message
         telegram.edit_caption = orig_edit_caption
         telegram.answer_callback = orig_answer_callback
 
-        sebar.engine.dispatch_next = orig_dispatch_engine
+        affiliate.engine.dispatch_next = orig_dispatch_engine
         scan.dispatch_next = orig_dispatch_scan
         decide_mod.dispatch_next = orig_dispatch_decide
         celery_app.run_step.delay = orig_run_step_delay
 
-        sebar.specs.load_brand = orig_brand_specs
+        affiliate.specs.load_brand = orig_brand_specs
         if orig_brand_render:
             render.load_brand = orig_brand_render
         if orig_brand_qc:

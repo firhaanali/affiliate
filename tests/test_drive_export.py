@@ -1,6 +1,6 @@
 import re
 
-from sebar.publish import drive_export
+from affiliate.publish import drive_export
 
 
 class FakeFiles:

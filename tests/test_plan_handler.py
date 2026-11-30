@@ -8,10 +8,10 @@ from db.models import (
     Base, EditPlan, Product, SourceType, Transcript, Video, VideoStatus,
 )
 from db.session import get_session
-from sebar.engine import PermanentError
-from sebar.handlers import plan as plan_module
-from sebar.llm.adapter import LLMResponse
-from sebar.planner.schema import EditPlan as PlanModel
+from affiliate.engine import PermanentError
+from affiliate.handlers import plan as plan_module
+from affiliate.llm.adapter import LLMResponse
+from affiliate.planner.schema import EditPlan as PlanModel
 from tests.test_planner import VALID
 
 

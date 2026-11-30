@@ -4,9 +4,9 @@ import subprocess
 
 import pytest
 
-from sebar.planner.schema import Audio, Look
-from sebar.render.graph import build_filter_graph, render
-from sebar.specs import load_brand, load_platforms
+from affiliate.planner.schema import Audio, Look
+from affiliate.render.graph import build_filter_graph, render
+from affiliate.specs import load_brand, load_platforms
 from db.models import Platform
 
 pytestmark = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg missing")

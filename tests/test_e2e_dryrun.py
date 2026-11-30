@@ -15,8 +15,8 @@ if str(scripts_dir) not in sys.path:
     sys.path.insert(0, str(scripts_dir))
 
 from e2e_dryrun import run_dryrun_pipeline  # noqa: E402
-from sebar.publish.runner import publish_due  # noqa: E402
-from sebar.publish.schedule import schedule_approved  # noqa: E402
+from affiliate.publish.runner import publish_due  # noqa: E402
+from affiliate.publish.schedule import schedule_approved  # noqa: E402
 
 
 @pytest.mark.slow

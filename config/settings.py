@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/1"
 
     timezone: str = "Asia/Jakarta"
-    temp_dir: str = "/tmp/sebar"
+    temp_dir: str = "/tmp/affiliate"
     media_dir: str = "media"
     dry_run: bool = True
     auto_publish: bool = False

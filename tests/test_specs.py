@@ -5,7 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 from db.models import Platform
-from sebar.specs import (
+from affiliate.specs import (
     BrandSpec,
     HashtagRange,
     LutSpec,

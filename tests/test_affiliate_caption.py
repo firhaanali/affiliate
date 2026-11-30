@@ -12,11 +12,11 @@ from db.models import (
     Base, EditPlan, Platform, Post, Product, QcStatus, Render, SourceType, Video, VideoStatus,
 )
 from db.session import get_session
-from sebar.approval.notify import format_caption
-from sebar.publish import packs, runner
-from sebar.publish.affiliate import affiliate_footer, with_footer
-from sebar.publish.instagram import MAX_CAPTION_LEN
-from sebar.specs import BrandSpec, load_brand
+from affiliate.approval.notify import format_caption
+from affiliate.publish import packs, runner
+from affiliate.publish.affiliate import affiliate_footer, with_footer
+from affiliate.publish.instagram import MAX_CAPTION_LEN
+from affiliate.specs import BrandSpec, load_brand
 
 DISCLOSURE = load_brand().disclosure
 LINK = "https://example.com/aff/demo-shoe"

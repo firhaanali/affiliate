@@ -8,7 +8,7 @@ from config.settings import settings
 
 TITLE = "Tes koneksi Sebar"
 BODY = "Video uji koneksi otomatis."
-TAGS = ["#sebar", "#tes", "#uji"]
+TAGS = ["#affiliate", "#tes", "#uji"]
 
 
 def run(argv: list[str]) -> int:
@@ -33,14 +33,14 @@ def run(argv: list[str]) -> int:
         if settings.youtube_privacy != "private":
             print("Refused: YOUTUBE_PRIVACY must be 'private' for a smoke test.")
             return 2
-        from sebar.publish.youtube import upload_short
+        from affiliate.publish.youtube import upload_short
 
         external_id = upload_short(file_path=args.file, title=TITLE, description=BODY, hashtags=TAGS)
     else:
         if not args.instagram_is_public:
             print("Refused: an Instagram Reel is public at once. Add --instagram-is-public to accept that.")
             return 2
-        from sebar.publish.instagram import publish_reel
+        from affiliate.publish.instagram import publish_reel
 
         external_id = publish_reel(file_path=args.file, caption=BODY, hashtags=TAGS)
 

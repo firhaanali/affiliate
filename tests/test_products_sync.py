@@ -10,7 +10,7 @@ from sqlalchemy.pool import StaticPool
 from config.settings import BASE_DIR
 import db.session
 from db.models import Base, Product
-from sebar.products.sync import parse_price, sync_products
+from affiliate.products.sync import parse_price, sync_products
 
 
 @pytest.fixture()
@@ -220,7 +220,7 @@ def test_cli_execution(tmp_path):
     env = os.environ.copy()
     env["DATABASE_URL"] = f"sqlite:///{db_file}"
     proc = subprocess.run(
-        [sys.executable, "-m", "sebar.products.sync", str(csv_file)],
+        [sys.executable, "-m", "affiliate.products.sync", str(csv_file)],
         capture_output=True,
         text=True,
         cwd=str(BASE_DIR),
@@ -231,7 +231,7 @@ def test_cli_execution(tmp_path):
 
 
 def test_empty_name_rejected(tmp_path):
-    from sebar.products.sync import sync_products
+    from affiliate.products.sync import sync_products
 
     csv_file = tmp_path / "p.csv"
     csv_file.write_text("sku,name,price,product_url\nDEMO-009,,100000,\n")

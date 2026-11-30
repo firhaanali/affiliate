@@ -13,7 +13,7 @@ python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 createdb affiliate && alembic upgrade head
-python -m sebar.assets_sync
+python -m affiliate.assets_sync
 scripts/run.sh start
 ```
 

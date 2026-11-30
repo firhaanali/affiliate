@@ -9,8 +9,8 @@ from sqlalchemy import func, select, text
 from config.settings import settings
 from db.models import Platform, Product
 from db.session import get_session
-from sebar.approval.telegram import approver_ids
-from sebar.security.tokens import load_account
+from affiliate.approval.telegram import approver_ids
+from affiliate.security.tokens import load_account
 
 EXPIRY_WARN_DAYS = 7
 
@@ -30,7 +30,7 @@ def _redis() -> str:
 
 
 def _drive() -> str:
-    from sebar.ingest.drive import list_videos
+    from affiliate.ingest.drive import list_videos
 
     return f"{len(list_videos())} files in final"
 
@@ -96,7 +96,7 @@ def _peak_times() -> str:
 
 
 def _drive_packs() -> str:
-    from sebar.publish.drive_export import _service
+    from affiliate.publish.drive_export import _service
 
     _service()
     return "refresh token valid"

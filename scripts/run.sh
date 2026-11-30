@@ -6,8 +6,8 @@ PY=.venv/bin/python
 CELERY=.venv/bin/celery
 
 procs() {
-  echo "worker|$CELERY -A sebar.celery_app worker -Q heavy,light,celery --loglevel=info --concurrency=2"
-  echo "beat|$CELERY -A sebar.celery_app beat --loglevel=info --schedule .run/celerybeat-schedule"
+  echo "worker|$CELERY -A affiliate.celery_app worker -Q heavy,light,celery --loglevel=info --concurrency=2"
+  echo "beat|$CELERY -A affiliate.celery_app beat --loglevel=info --schedule .run/celerybeat-schedule"
   echo "poll|$PY -m scripts.telegram_poll"
 }
 

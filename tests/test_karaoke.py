@@ -4,11 +4,11 @@ import subprocess
 from PIL import Image
 import pytest
 
-from sebar.planner.schema import Audio, CtaOverlay, HookOverlay, Look, LowerThirdOverlay
-from sebar.render.graph import render
-from sebar.render.karaoke import MAX_WORDS, build_track, word_groups
-from sebar.render.overlays import build_overlay_chain
-from sebar.specs import load_brand
+from affiliate.planner.schema import Audio, CtaOverlay, HookOverlay, Look, LowerThirdOverlay
+from affiliate.render.graph import render
+from affiliate.render.karaoke import MAX_WORDS, build_track, word_groups
+from affiliate.render.overlays import build_overlay_chain
+from affiliate.specs import load_brand
 from tests.test_overlays import find_system_font
 from tests.test_render_graph import SPEC
 

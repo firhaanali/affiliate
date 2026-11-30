@@ -3,9 +3,9 @@ import copy
 import pytest
 
 from db.models import Platform
-from sebar.planner.prompt import SYSTEM_PROMPT, build_user_prompt
-from sebar.planner.schema import InvalidPlan, format_price, validate_plan
-from sebar.specs import load_brand, load_platforms
+from affiliate.planner.prompt import SYSTEM_PROMPT, build_user_prompt
+from affiliate.planner.schema import InvalidPlan, format_price, validate_plan
+from affiliate.specs import load_brand, load_platforms
 
 SPECS = load_platforms()
 BRAND = load_brand()
@@ -85,7 +85,7 @@ def test_instagram_over_max_duration_rejected():
 
 
 def test_invalid_plan_is_permanent_error():
-    from sebar.engine import PermanentError
+    from affiliate.engine import PermanentError
 
     with pytest.raises(PermanentError):
         check({})
@@ -123,8 +123,8 @@ def test_prompt_lists_available_moods_only_when_given():
 
 
 def test_prompt_without_narration_omits_transcript():
-    from sebar.planner.prompt import build_user_prompt
-    from sebar.specs import load_brand, load_platforms
+    from affiliate.planner.prompt import build_user_prompt
+    from affiliate.specs import load_brand, load_platforms
 
     kwargs = dict(
         duration_s=20.0, product_name="Gamis", platforms=[Platform.youtube],

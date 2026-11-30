@@ -8,8 +8,8 @@ from db.models import (
     Approval, Base, EditPlan, Platform, Render, SourceType, Video, VideoStatus,
 )
 from db.session import get_session
-from sebar.approval import decide as decide_module
-from sebar.approval.decide import decide
+from affiliate.approval import decide as decide_module
+from affiliate.approval.decide import decide
 
 
 @pytest.fixture()

@@ -13,9 +13,9 @@ from sqlalchemy.pool import StaticPool
 import db.session
 from config.settings import settings
 from db.models import Base, Platform
-from sebar.publish import PermanentPublishError, PublishError
-from sebar.publish import instagram
-from sebar.security import tokens
+from affiliate.publish import PermanentPublishError, PublishError
+from affiliate.publish import instagram
+from affiliate.security import tokens
 
 
 _OrigClient = httpx.Client
@@ -478,7 +478,7 @@ def test_refresh_failure_does_not_chain_the_token_url(env, monkeypatch):
 
 
 def test_refresh_task_alerts_on_failure_and_skips_when_not_connected(env, monkeypatch):
-    from sebar import alerts, celery_app
+    from affiliate import alerts, celery_app
 
     sent = []
     monkeypatch.setattr(alerts, "notify_approvers", sent.append)

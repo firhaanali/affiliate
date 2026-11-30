@@ -6,7 +6,7 @@ import httpx
 
 from config.settings import settings
 from db.models import Platform
-from sebar.security.tokens import save_account
+from affiliate.security.tokens import save_account
 
 
 def _get(client: httpx.Client, path: str, token: str, **params: str) -> dict:

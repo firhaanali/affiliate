@@ -2,7 +2,7 @@ import pytest
 
 from config.settings import settings
 from scripts import smoke_publish
-from sebar.publish import instagram, youtube
+from affiliate.publish import instagram, youtube
 
 
 @pytest.fixture

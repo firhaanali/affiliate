@@ -22,7 +22,7 @@ from db.models import (
     VideoStatus,
 )
 from db.session import get_session
-from sebar.approval import notify
+from affiliate.approval import notify
 
 
 @pytest.fixture()

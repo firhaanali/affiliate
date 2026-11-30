@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 
 from config.logging_config import get_logger
-from sebar.approval import telegram
+from affiliate.approval import telegram
 
 log = get_logger(__name__)
 
@@ -21,7 +21,7 @@ def poll_once(offset: int | None) -> int | None:
 
 
 def main() -> None:
-    import sebar.celery_app  # noqa: F401
+    import affiliate.celery_app  # noqa: F401
 
     offset: int | None = None
     log.info("polling Telegram for updates")

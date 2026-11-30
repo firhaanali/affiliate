@@ -4,9 +4,9 @@ import subprocess
 from PIL import Image
 import pytest
 
-from sebar.render.cover import cover_path, make_cover
-from sebar.render.cuts import to_source
-from sebar.specs import load_brand
+from affiliate.render.cover import cover_path, make_cover
+from affiliate.render.cuts import to_source
+from affiliate.specs import load_brand
 from tests.test_overlays import find_system_font
 from tests.test_render_graph import SPEC
 

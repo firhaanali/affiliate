@@ -45,7 +45,7 @@ def test_exports_pack_once(env):
     assert (folder / "v1.mp4").read_bytes() == b"video"
     text = (folder / "v1.txt").read_text()
     assert "Adem seharian" in text and "#dress" in text and "Rp177.000" in text and "https://shopee.example/p" in text
-    assert len(env["sent"]) == 1
+    assert len(env["sent"]) == 2
 
     assert packs.export_packs() == 0
     with get_session() as s:
@@ -148,8 +148,9 @@ def test_pack_goes_to_drive_and_large_video_is_sent_as_link(env, monkeypatch):
     monkeypatch.setattr(packs, "send_message", lambda chat_id, text, **kw: messages.append(text))
     assert packs.export_packs() == 1
     assert uploaded == [("shopee", "NIKI-1", ["v1.mp4", "v1.txt"])]
-    assert len(messages) == 1
+    assert len(messages) == 2
     assert "lebih dari 49 MB" in messages[0] and "https://drive.google.com/drive/folders/abc" in messages[0]
+    assert messages[1].startswith("CAPTION (salin semua):")
 
 
 def test_mark_uploaded_is_idempotent_per_platform_and_version(env):
@@ -160,12 +161,18 @@ def test_mark_uploaded_is_idempotent_per_platform_and_version(env):
         assert len(s.scalars(select(JobEvent).where(JobEvent.step == "uploaded")).all()) == 2
 
 
-def test_pack_message_has_uploaded_button(env, monkeypatch):
-    seen = []
-    monkeypatch.setattr(packs, "send_video", lambda *a, **kw: seen.append(kw))
+def test_full_caption_goes_in_its_own_message_with_the_uploaded_button(env, monkeypatch):
+    videos, texts = [], []
+    monkeypatch.setattr(packs, "send_video", lambda chat_id, path, caption, **kw: videos.append((caption, kw)))
+    monkeypatch.setattr(packs, "send_message", lambda chat_id, text, **kw: texts.append((text, kw)))
+    with get_session() as s:
+        s.scalars(select(EditPlan)).first().plan_json = {"platforms": {"shopee": {
+            "caption": "panjang " * 200, "hashtags": ["#dress"]}}}
     packs.export_packs()
-    button = seen[0]["reply_markup"]["inline_keyboard"][0][0]
-    assert button == {"text": "✅ Sudah diunggah", "callback_data": "u:1:1:shopee"}
+    assert videos[0][0].startswith("Paket Shopee Video siap unggah manual") and "reply_markup" not in videos[0][1]
+    text, kw = texts[0]
+    assert len(text) > 1000 and "https://shopee.example/p" in text and "PRODUK DI KERANJANG KUNING" in text
+    assert kw["reply_markup"]["inline_keyboard"][0][0] == {"text": "✅ Sudah diunggah", "callback_data": "u:1:1:shopee"}
 
 
 def test_pack_lists_every_product_of_the_video(env):

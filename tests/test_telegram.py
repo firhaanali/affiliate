@@ -280,10 +280,10 @@ def spies(monkeypatch):
     return calls
 
 
-def _reply(text, prompt, from_id=123):
+def _reply(text, prompt, from_id=123, prompt_from_bot=True):
     return {"update_id": 2, "message": {
         "message_id": 50, "from": {"id": from_id}, "chat": {"id": 123}, "text": text,
-        "reply_to_message": {"message_id": 49, "text": prompt},
+        "reply_to_message": {"message_id": 49, "text": prompt, "from": {"id": 1, "is_bot": prompt_from_bot}},
     }}
 
 
@@ -307,6 +307,7 @@ def test_reason_reply_rejects_with_note(client, spies, reply, note):
 def test_reason_reply_ignored_from_stranger_or_unrelated_message(client, spies):
     _post(client, _reply("alasan", "Alasan penolakan video #7 v2", from_id=999))
     _post(client, _reply("halo", "pesan lain"))
+    _post(client, _reply("alasan", "Alasan penolakan video #7 v2", prompt_from_bot=False))
     assert spies["decide"] == []
 
 

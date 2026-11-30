@@ -24,6 +24,7 @@ log = get_logger(__name__)
 STEP = "shopee_pack"
 UPLOADED = "uploaded"
 HINT = "Video tanpa musik: pilih lagu yang sedang tren di aplikasi"
+TEXT_LIMIT = 4000
 PACKS = {
     Platform.shopee: (STEP, "shopee_ready", "Shopee Video"),
     Platform.tiktok: ("tiktok_pack", "tiktok_ready", "TikTok"),
@@ -152,7 +153,7 @@ def export_packs() -> int:
                 )
 
                 where = f"Drive: {drive_link}" if drive_link else f"File: {target}"
-                note = f"Paket {label} siap unggah manual. {HINT}.\n{where}\n\n{caption}"
+                header = f"Paket {label} siap unggah manual. {HINT}.\n{where}"
                 keyboard = {"inline_keyboard": [[{
                     "text": "✅ Sudah diunggah",
                     "callback_data": f"u:{video.id}:{render.plan_version}:{platform.value}",
@@ -161,10 +162,10 @@ def export_packs() -> int:
                     if cover in files:
                         send_photo(chat_id, cover, f"Cover {label}")
                     if target.stat().st_size > MAX_FILE_BYTES:
-                        text = f"Video lebih dari 49 MB, unduh dari link di bawah.\n{note}"[:4000]
-                        send_message(chat_id, text, reply_markup=keyboard)
+                        send_message(chat_id, f"Video lebih dari 49 MB, unduh dari link di bawah.\n{header}")
                     else:
-                        send_video(chat_id, str(target), note[:1000], reply_markup=keyboard)
+                        send_video(chat_id, str(target), header[:1000])
+                    send_message(chat_id, caption[:TEXT_LIMIT], reply_markup=keyboard)
 
                 log_event(session, video.id, step, "done", tag)
                 session.commit()

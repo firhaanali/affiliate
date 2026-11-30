@@ -218,8 +218,10 @@ def handle_update(update: dict) -> None:
 
 
 def _handle_reason_reply(chat_id: int, from_id: str, message: dict) -> None:
-    replied = (message.get("reply_to_message") or {}).get("text") or ""
-    m = _REASON_PROMPT_RE.search(replied)
+    original = message.get("reply_to_message") or {}
+    if not (original.get("from") or {}).get("is_bot"):
+        return
+    m = _REASON_PROMPT_RE.search(original.get("text") or "")
     text = (message.get("text") or "").strip()
     if not m or not text:
         return

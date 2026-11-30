@@ -74,7 +74,7 @@ Cue 5 completely after
 00:00:01,000 --> 00:00:01,150
 Cue 6 too short
 """
-    cues = srt_cues(srt, trim=(1.0, 5.0))
+    cues = srt_cues(srt, [(1.0, 5.0)])
     assert len(cues) == 3
     assert cues[0] == Cue(0.0, 0.8, "Cue 1 overlaps start")
     assert cues[1] == Cue(1.0, 2.5, "Cue 2 middle")
@@ -86,7 +86,7 @@ Cue 6 too short
             f"{i + 1}\n00:00:{i:02d},000 --> 00:00:{i:02d},500\nCue {i + 1}\n"
         )
     large_srt = "\n".join(blocks)
-    many_cues = srt_cues(large_srt, trim=(0.0, 60.0))
+    many_cues = srt_cues(large_srt, [(0.0, 60.0)])
     assert len(many_cues) == 40
     assert many_cues[0].text == "Cue 1"
     assert many_cues[39].text == "Cue 40"
@@ -174,7 +174,7 @@ def test_chain_contents_and_layering(tmp_path):
 
     chain = build_overlay_chain(
         platform=Platform.instagram,
-        trim=(0.0, 5.0),
+        segments=[(0.0, 5.0)],
         srt=srt,
         highlight=["model"],
         hook=hook,
@@ -208,7 +208,7 @@ def test_cta_times_computed_from_negative_start(tmp_path):
 
     chain = build_overlay_chain(
         platform=Platform.instagram,
-        trim=(1.0, 6.0),
+        segments=[(1.0, 6.0)],
         srt="",
         highlight=[],
         hook=HookOverlay(type="hook", text="Hook", start=0.0, end=1.5),
@@ -280,7 +280,7 @@ def test_end_to_end_render_with_overlays(tmp_path, media_5s):
 
     chain = build_overlay_chain(
         platform=Platform.instagram,
-        trim=(0.0, 5.0),
+        segments=[(0.0, 5.0)],
         srt=srt,
         highlight=["Subtitles", "second"],
         hook=hook,
@@ -294,7 +294,7 @@ def test_end_to_end_render_with_overlays(tmp_path, media_5s):
     )
 
     graph = build_filter_graph(
-        trim=(0.0, 5.0),
+        segments=[(0.0, 5.0)],
         spec=SPEC,
         look=LOOK,
         audio=Audio(bgm_mood="calm", duck_under_speech=True),
@@ -311,7 +311,7 @@ def test_end_to_end_render_with_overlays(tmp_path, media_5s):
     render(
         src=src,
         out=out_with,
-        trim=(0.0, 5.0),
+        segments=[(0.0, 5.0)],
         spec=SPEC,
         look=LOOK,
         audio=Audio(bgm_mood="calm", duck_under_speech=True),
@@ -324,7 +324,7 @@ def test_end_to_end_render_with_overlays(tmp_path, media_5s):
     render(
         src=src,
         out=out_no,
-        trim=(0.0, 5.0),
+        segments=[(0.0, 5.0)],
         spec=SPEC,
         look=LOOK,
         audio=Audio(bgm_mood="calm", duck_under_speech=True),
@@ -413,7 +413,7 @@ def test_lower_third_hides_price_when_unknown(tmp_path, monkeypatch, price, expe
     monkeypatch.setattr(overlays, "render_text_png", spy)
     brand = BRAND.model_copy(update={"font": str(find_system_font()), "logo": "nonexistent_logo.png"})
     build_overlay_chain(
-        platform=Platform.instagram, trim=(0.0, 5.0), srt="", highlight=[],
+        platform=Platform.instagram, segments=[(0.0, 5.0)], srt="", highlight=[],
         hook=HookOverlay(type="hook", text="Hook", start=0.0, end=1.5),
         lower_third=LowerThirdOverlay(type="lower_third", start=1.0, end=3.0),
         cta=CtaOverlay(type="cta", start=-2.0),

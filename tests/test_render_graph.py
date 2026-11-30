@@ -18,7 +18,7 @@ LOOK = Look(lut="neutral", intensity=0.3)
 
 def _graph(duck=True, has_bgm=True):
     return build_filter_graph(
-        trim=(1.0, 4.0), spec=SPEC, look=LOOK,
+        segments=[(1.0, 4.0)], spec=SPEC, look=LOOK,
         audio=Audio(bgm_mood="calm", duck_under_speech=duck),
         brand=BRAND, lut_path="x.cube", has_bgm=has_bgm,
     )
@@ -57,7 +57,7 @@ def media(tmp_path):
 def test_render_output(tmp_path, media, duck):
     src, bgm, lut = media
     out = render(
-        src=src, out=tmp_path / "out.mp4", trim=(1.0, 4.0), spec=SPEC, look=LOOK,
+        src=src, out=tmp_path / "out.mp4", segments=[(1.0, 4.0)], spec=SPEC, look=LOOK,
         audio=Audio(bgm_mood="calm", duck_under_speech=duck), brand=BRAND, lut=lut, bgm=bgm,
     )
     probe = json.loads(subprocess.run(
@@ -71,7 +71,7 @@ def test_render_output(tmp_path, media, duck):
 
 def test_overlay_chain_is_appended():
     g = build_filter_graph(
-        trim=(1.0, 4.0), spec=SPEC, look=LOOK,
+        segments=[(1.0, 4.0)], spec=SPEC, look=LOOK,
         audio=Audio(bgm_mood="calm", duck_under_speech=True),
         brand=BRAND, lut_path="x.cube", has_bgm=True,
         overlays="[vbase]drawbox=x=0:y=0:w=10:h=10[v]",

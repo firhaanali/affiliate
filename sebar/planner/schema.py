@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from db.models import Platform
 from sebar.engine import PermanentError
+from sebar.render.cuts import subtract, total
 from sebar.specs import BrandSpec, PlatformSpec
 
 
@@ -20,32 +21,34 @@ class _Strict(BaseModel):
 
 Trim = Annotated[list[float], Field(min_length=2, max_length=2)]
 Hashtags = list[Annotated[str, Field(pattern=r"^#\w+$")]]
+MAX_CUTS = 20
 
 
-class YouTubePlan(_Strict):
+class _Clip(_Strict):
     trim: Trim
+    cuts: list[Trim] = Field(default_factory=list, max_length=MAX_CUTS)
+
+
+class YouTubePlan(_Clip):
     title: str = Field(min_length=1, max_length=100)
     description: str = Field(min_length=1, max_length=4900)
     hashtags: Hashtags
     sound_hint: str = Field(default="", max_length=120)
 
 
-class InstagramPlan(_Strict):
-    trim: Trim
+class InstagramPlan(_Clip):
     caption: str = Field(min_length=1, max_length=2200)
     hashtags: Hashtags
     sound_hint: str = Field(default="", max_length=120)
 
 
-class ShopeePlan(_Strict):
-    trim: Trim
+class ShopeePlan(_Clip):
     caption: str = Field(min_length=1, max_length=1000)
     hashtags: Hashtags = []
     sound_hint: str = Field(default="", max_length=120)
 
 
-class TikTokPlan(_Strict):
-    trim: Trim
+class TikTokPlan(_Clip):
     caption: str = Field(min_length=1, max_length=2200)
     hashtags: Hashtags
     sound_hint: str = Field(default="", max_length=120)
@@ -143,9 +146,12 @@ def validate_plan(
         p = getattr(plan.platforms, name)
         spec = specs[Platform(name)]
         start, end = p.trim
-        length = end - start
+        length = total(subtract((start, end), [tuple(c) for c in p.cuts]))
+        bad_cuts = [c for c in p.cuts if not start <= c[0] < c[1] <= end]
         if not 0 <= start < end <= duration_s:
             problems.append(f"{name}.trim {p.trim} outside video 0..{duration_s}")
+        elif bad_cuts:
+            problems.append(f"{name}.cuts {bad_cuts} must sit inside trim {p.trim} with start < end")
         elif not spec.min_duration_s <= length <= spec.max_duration_s:
             problems.append(
                 f"{name} length {length:.1f}s not in {spec.min_duration_s}..{spec.max_duration_s}"

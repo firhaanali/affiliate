@@ -9,11 +9,12 @@ from sebar.specs import BrandSpec, PlatformSpec
 BGM_VOLUME = 0.35
 TRUE_PEAK_DB = -1.5
 LOUDNESS_RANGE = 11
+CUT_FADE_S = 0.01
 
 
 def build_filter_graph(
     *,
-    trim: tuple[float, float],
+    segments: list[tuple[float, float]],
     spec: PlatformSpec,
     look: Look,
     audio: Audio,
@@ -22,20 +23,33 @@ def build_filter_graph(
     has_bgm: bool,
     overlays: str | None = None,
 ) -> str:
-    start, end = trim
-    length = end - start
+    length = sum(end - start for start, end in segments)
     w, h = spec.width, spec.height
+    k = len(segments)
+
+    parts = [
+        "[0:v]split=" + str(k) + "".join(f"[vs{i}]" for i in range(k)),
+        "[0:a]asplit=" + str(k) + "".join(f"[as{i}]" for i in range(k)),
+    ]
+    for i, (start, end) in enumerate(segments):
+        fade_out = round(end - start - CUT_FADE_S, 3)
+        parts.append(f"[vs{i}]trim=start={start}:end={end},setpts=PTS-STARTPTS[v{i}]")
+        parts.append(
+            f"[as{i}]atrim=start={start}:end={end},asetpts=PTS-STARTPTS,"
+            f"afade=t=in:d={CUT_FADE_S},afade=t=out:st={fade_out}:d={CUT_FADE_S}[a{i}]"
+        )
+    parts.append("".join(f"[v{i}][a{i}]" for i in range(k)) + f"concat=n={k}:v=1:a=1[vcat][acat]")
 
     video = (
-        f"[0:v]trim=start={start}:end={end},setpts=PTS-STARTPTS,"
-        f"crop='min(iw,ih*{w}/{h})':'min(ih,iw*{h}/{w})',scale={w}:{h},setsar=1,split[base][graded];"
+        ";".join(parts) + ";"
+        f"[vcat]crop='min(iw,ih*{w}/{h})':'min(ih,iw*{h}/{w})',scale={w}:{h},setsar=1,split[base][graded];"
         f"[graded]lut3d=file='{lut_path}'[lut];"
         f"[base][lut]blend=all_expr='A*(1-{look.intensity})+B*{look.intensity}',format=yuv420p[{'vbase' if overlays else 'v'}]"
     )
     if overlays:
         video += f";{overlays}"
 
-    speech = f"[0:a]atrim=start={start}:end={end},asetpts=PTS-STARTPTS"
+    speech = "[acat]anull"
     loudnorm = (
         f"loudnorm=I={brand.loudness_lufs}:TP={TRUE_PEAK_DB}:LRA={LOUDNESS_RANGE}"
     )
@@ -82,7 +96,7 @@ def render(
     *,
     src: Path,
     out: Path,
-    trim: tuple[float, float],
+    segments: list[tuple[float, float]],
     spec: PlatformSpec,
     look: Look,
     audio: Audio,
@@ -92,7 +106,7 @@ def render(
     overlays: str | None = None,
 ) -> Path:
     graph = build_filter_graph(
-        trim=trim, spec=spec, look=look, audio=audio, brand=brand,
+        segments=segments, spec=spec, look=look, audio=audio, brand=brand,
         lut_path=str(lut), has_bgm=bgm is not None, overlays=overlays,
     )
     out.parent.mkdir(parents=True, exist_ok=True)

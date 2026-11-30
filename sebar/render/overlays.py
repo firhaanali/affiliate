@@ -10,6 +10,7 @@ from PIL import Image
 from config.logging_config import get_logger
 from config.settings import BASE_DIR
 from db.models import Platform
+from sebar.render.cuts import map_interval, total
 from sebar.planner.schema import CtaOverlay, HookOverlay, LowerThirdOverlay, format_price
 from sebar.render.text import render_text_png
 from sebar.specs import BrandSpec, PlatformSpec
@@ -41,9 +42,7 @@ def _parse_timestamp(h: str, m: str, s: str, ms: str) -> float:
     return int(h) * 3600 + int(m) * 60 + int(s) + ms_val / 1000.0
 
 
-def srt_cues(srt: str, trim: tuple[float, float]) -> list[Cue]:
-    trim_start, trim_end = trim
-    max_duration = trim_end - trim_start
+def srt_cues(srt: str, segments: list[tuple[float, float]]) -> list[Cue]:
     cues: list[Cue] = []
 
     normalized_srt = srt.replace("\r\n", "\n").replace("\r", "\n")
@@ -71,15 +70,11 @@ def srt_cues(srt: str, trim: tuple[float, float]) -> list[Cue]:
         if not text:
             continue
 
-        if end_sec <= trim_start or start_sec >= trim_end:
+        mapped = map_interval(start_sec, end_sec, segments)
+        if mapped is None or mapped[1] - mapped[0] < 0.2:
             continue
 
-        c_start = max(0.0, start_sec - trim_start)
-        c_end = min(max_duration, end_sec - trim_start)
-        if (c_end - c_start) < 0.2:
-            continue
-
-        cues.append(Cue(start=round(c_start, 3), end=round(c_end, 3), text=text))
+        cues.append(Cue(start=mapped[0], end=mapped[1], text=text))
 
     return cues[:40]
 
@@ -95,7 +90,7 @@ def escape_ffmpeg_path(path: Path | str) -> str:
 def build_overlay_chain(
     *,
     platform: Platform | str,
-    trim: tuple[float, float],
+    segments: list[tuple[float, float]],
     srt: str,
     highlight: list[str],
     hook: HookOverlay | dict[str, Any],
@@ -113,7 +108,7 @@ def build_overlay_chain(
 
     p_enum = Platform(platform) if isinstance(platform, str) else platform
     p_name = p_enum.value
-    clip_len = trim[1] - trim[0]
+    clip_len = total(segments)
 
     font_path = Path(brand.font)
     if not font_path.is_absolute():
@@ -121,7 +116,7 @@ def build_overlay_chain(
 
     items: list[_OverlayItem] = []
 
-    cues = srt_cues(srt, trim)
+    cues = srt_cues(srt, segments)
     for i, cue in enumerate(cues):
         sub_path = workdir / f"{p_name}_sub_{i}.png"
         render_text_png(

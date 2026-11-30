@@ -16,6 +16,7 @@ from sebar.engine import PermanentError, register_step
 from sebar.planner.schema import EditPlan as Plan
 from sebar.render.graph import render as render_graph
 from sebar.publish.packs import manual_platforms
+from sebar.render.cuts import clip_segments
 from sebar.render.overlays import build_overlay_chain
 from sebar.specs import load_brand, load_platforms
 
@@ -58,7 +59,7 @@ def render(video_id: int) -> VideoStatus | None:
         plan = Plan.model_validate(row.plan_json)
         version = row.version
         file_name, srt = video.file_name, transcript.srt
-        has_narration, duration_s = video.has_narration, transcript.words_json["duration_s"]
+        has_narration, words_json = video.has_narration, transcript.words_json
         product_name, price = product.name, None if product.price is None else float(product.price)
         lut = _asset_path(session, AssetType.lut, brand.lut.name)
         bgm = _asset_path(session, AssetType.music, plan.audio.bgm_mood)
@@ -82,19 +83,21 @@ def render(video_id: int) -> VideoStatus | None:
     for name, p in plan.platforms:
         if p is None or Platform(name) in done:
             continue
-        platform, spec, trim = Platform(name), specs[Platform(name)], tuple(p.trim)
-        if not has_narration:
-            trim = (0.0, min(duration_s, spec.max_duration_s))
+        platform, spec = Platform(name), specs[Platform(name)]
+        segments = clip_segments(
+            p.model_dump(), words_json=words_json, has_narration=has_narration,
+            max_s=spec.max_duration_s, min_s=spec.min_duration_s,
+        )
         out = Path(settings.media_dir) / "renders" / str(video_id) / f"v{version}" / f"{name}.mp4"
         chain = build_overlay_chain(
-            platform=platform, trim=trim, srt=srt, highlight=plan.subtitles.highlight,
+            platform=platform, segments=segments, srt=srt, highlight=plan.subtitles.highlight,
             hook=overlays["hook"], lower_third=overlays["lower_third"], cta=overlays["cta"],
             product_name=product_name, price=price, spec=spec, brand=brand,
             workdir=Path(settings.media_dir) / "work" / str(video_id) / name,
             with_logo=has_narration,
         )
         render_graph(
-            src=src, out=out, trim=trim, spec=spec, look=plan.look, audio=plan.audio,
+            src=src, out=out, segments=segments, spec=spec, look=plan.look, audio=plan.audio,
             brand=brand, lut=lut, bgm=None if platform in manual_platforms() else bgm, overlays=chain,
         )
         with get_session() as session:

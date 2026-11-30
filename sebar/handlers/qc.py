@@ -6,11 +6,12 @@ from sqlalchemy import select
 
 from config.logging_config import get_logger
 from config.settings import settings
-from db.models import EditPlan, QcStatus, Render, Transcript, VideoStatus
+from db.models import EditPlan, QcStatus, Render, Transcript, Video, VideoStatus
 from db.session import get_session
 from sebar.engine import PermanentError, register_step
 from sebar.handlers import render as render_handler_module
 from sebar.qc.checks import check_render, integrated_loudness
+from sebar.render.cuts import clip_segments, total
 from sebar.render.overlays import srt_cues
 from sebar.specs import load_brand, load_platforms
 
@@ -33,7 +34,9 @@ def qc(video_id: int) -> VideoStatus | None:
 
         plan_version = plan_row.version
         plan_json = plan_row.plan_json
-        srt = transcript.srt
+        video = session.get(Video, video_id)
+        has_narration = video.has_narration if video is not None else True
+        srt = transcript.srt if has_narration else ""
 
         renders_to_check = session.scalars(
             select(Render).where(
@@ -52,9 +55,13 @@ def qc(video_id: int) -> VideoStatus | None:
                 r.qc_report = {"problems": problems, "loudness_lufs": None}
                 continue
 
-            trim = tuple(p_config["trim"])
-            expected_len_s = trim[1] - trim[0]
-            cues = srt_cues(srt, trim)
+            spec = specs[r.platform]
+            segments = clip_segments(
+                p_config, words_json=transcript.words_json, has_narration=has_narration,
+                max_s=spec.max_duration_s, min_s=spec.min_duration_s,
+            )
+            expected_len_s = total(segments)
+            cues = srt_cues(srt, segments)
             has_speech = bool(cues)
             sub_png = (
                 Path(settings.media_dir)
@@ -64,7 +71,6 @@ def qc(video_id: int) -> VideoStatus | None:
                 / f"{platform_key}_sub_0.png"
             ) if has_speech else None
 
-            spec = specs[r.platform]
             render_path = Path(r.file_path)
 
             problems = check_render(

@@ -91,13 +91,13 @@ def test_music_only_video_skips_subtitles_bgm_and_trim(env, monkeypatch):
         return real_chain(**kw)
 
     def spy_graph(**kw):
-        seen["trim"], seen["bgm"] = kw["trim"], kw["bgm"]
+        seen["segments"], seen["bgm"] = kw["segments"], kw["bgm"]
         return real_graph(**kw)
 
     monkeypatch.setattr(render_module, "build_overlay_chain", spy_chain)
     monkeypatch.setattr(render_module, "render_graph", spy_graph)
     render_module.render(1)
-    assert seen == {"srt": "", "with_logo": False, "trim": (0.0, 20.0), "bgm": None}
+    assert seen == {"srt": "", "with_logo": False, "segments": [(0.0, 20.0)], "bgm": None}
 
 
 @pytest.mark.slow

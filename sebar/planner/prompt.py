@@ -27,7 +27,12 @@ atau data produk.
 - JANGAN menulis pengungkapan afiliasi (#ad, #affiliate, "link afiliasi") atau tautan/URL \
 apa pun. Sistem menambahkannya sendiri ke setiap caption.
 - trim: [mulai, selesai] dalam detik di video sumber. Pilih bagian terbaik: hook kuat di \
-awal, berakhir di titik wajar (jangan memotong kalimat). Patuhi batas durasi platform.
+awal, berakhir di titik wajar (jangan memotong kalimat). Patuhi batas durasi platform \
+(dihitung setelah cuts dibuang).
+- cuts: daftar [mulai, selesai] di dalam trim yang dibuang, misalnya take yang salah, kalimat \
+yang diulang, atau bagian yang keluar topik. Potong di batas kalimat sesuai waktu transkrip. \
+Kosongkan kalau tidak perlu. Jeda diam pendek dan kata pengisi ("eee", "emm") dibuang sistem \
+sendiri, jadi tidak perlu dimasukkan ke cuts.
 - Setiap platform memakai teks berbeda sesuai gayanya: YouTube = judul + deskripsi, \
 Instagram = caption ringkas, Shopee = caption fokus manfaat produk, TikTok = caption pendek \
 yang memancing komentar dengan hashtag campuran (niche dan luas). Untuk setiap platform isi \

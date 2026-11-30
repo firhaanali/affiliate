@@ -11,10 +11,11 @@ from db.models import EditPlan, JobEvent, Platform, Product, Render, Video, Vide
 from db.session import get_session
 from db.states import advance, log_event
 from sebar.approval.notify import MAX_FILE_BYTES
-from sebar.approval.telegram import approver_ids, send_message, send_video
+from sebar.approval.telegram import approver_ids, send_message, send_photo, send_video
 from sebar.planner.schema import format_price
 from sebar.products.catalog import video_products
 from sebar.publish import drive_export
+from sebar.render.cover import cover_path
 from sebar.publish.affiliate import affiliate_footer
 from sebar.specs import load_brand
 
@@ -139,8 +140,14 @@ def export_packs() -> int:
                 text_file = folder / f"{tag}.txt"
                 shutil.copyfile(render.file_path, target)
                 text_file.write_text(caption, encoding="utf-8")
+                files = [target, text_file]
+                source_cover = cover_path(Path(render.file_path))
+                cover = folder / f"{tag}_cover.jpg"
+                if source_cover.is_file():
+                    shutil.copyfile(source_cover, cover)
+                    files.append(cover)
                 drive_link = (
-                    drive_export.upload_pack(platform.value, folder.name, [target, text_file])
+                    drive_export.upload_pack(platform.value, folder.name, files)
                     if drive_export.enabled() else None
                 )
 
@@ -151,6 +158,8 @@ def export_packs() -> int:
                     "callback_data": f"u:{video.id}:{render.plan_version}:{platform.value}",
                 }]]}
                 for chat_id in sorted(approver_ids()):
+                    if cover in files:
+                        send_photo(chat_id, cover, f"Cover {label}")
                     if target.stat().st_size > MAX_FILE_BYTES:
                         text = f"Video lebih dari 49 MB, unduh dari link di bawah.\n{note}"[:4000]
                         send_message(chat_id, text, reply_markup=keyboard)

@@ -229,7 +229,7 @@ Tahap 1, 2, 3, dan 4 dulu. Tahap 5 (Instagram) dikerjakan paralel karena persetu
 ## Paket unggah manual
 Edit otomatis: LLM memilih bagian terbaik dan membuang take yang salah atau kalimat yang diulang. Jeda diam 0,45 sampai 3 detik dipendekkan jadi 0,3 detik, dan kata pengisi seperti "eee" ikut terbuang. Diam lebih dari 3 detik dibiarkan karena biasanya itu demo produk tanpa bicara. Kalau ada bagian yang masih kurang pas, tolak lewat Telegram dan tulis bagian mana yang dibuang. Subtitle tampil per kata ala CapCut (kata yang sedang diucapkan berwarna kuning); isi `karaoke: false` di bagian `subtitle` pada `config/brand.yaml` untuk kembali ke subtitle per kalimat.
 
-Bawaan `AUTO_PUBLISH=false`: setiap platform (YouTube Shorts, Instagram Reels, TikTok, Shopee Video) mendapat paket untuk diunggah sendiri, supaya kamu bisa memilih lagu tren dan menautkan produk di aplikasi. Setelah video disetujui di Telegram, paket dikirim ke Telegram dan disimpan di `media/<platform>_ready/<SKU>/` berisi `vN.mp4` (sudah diedit, tanpa musik) dan `vN.txt`:
+Bawaan `AUTO_PUBLISH=false`: setiap platform (YouTube Shorts, Instagram Reels, TikTok, Shopee Video) mendapat paket untuk diunggah sendiri, supaya kamu bisa memilih lagu tren dan menautkan produk di aplikasi. Setelah video disetujui di Telegram, paket dikirim ke Telegram dan disimpan di `media/<platform>_ready/<SKU>/` berisi `vN.mp4` (sudah diedit, tanpa musik), `vN_cover.jpg` (frame paling tajam dengan teks hook, pakai sebagai cover saat unggah), dan `vN.txt`:
 - `JUDUL` (YouTube saja)
 - `CAPTION (salin semua)`: caption, pengungkapan afiliasi, link afiliasi, dan hashtag
 - `SARAN GAYA LAGU`: pilih lagunya di aplikasi

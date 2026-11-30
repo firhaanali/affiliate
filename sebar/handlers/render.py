@@ -16,6 +16,7 @@ from sebar.engine import PermanentError, register_step
 from sebar.planner.schema import EditPlan as Plan
 from sebar.render.graph import render as render_graph
 from sebar.publish.packs import manual_platforms
+from sebar.render.cover import cover_path, make_cover
 from sebar.render.cuts import clip_segments
 from sebar.render.overlays import build_overlay_chain
 from sebar.specs import load_brand, load_platforms
@@ -100,6 +101,10 @@ def render(video_id: int) -> VideoStatus | None:
         render_graph(
             src=src, out=out, segments=segments, spec=spec, look=plan.look, audio=plan.audio,
             brand=brand, lut=lut, bgm=None if platform in manual_platforms() else bgm, overlays=chain,
+        )
+        make_cover(
+            src=src, segments=segments, spec=spec, brand=brand, hook_text=overlays["hook"].text,
+            font_path=_resolve(brand.font), out=cover_path(out),
         )
         with get_session() as session:
             session.add(Render(

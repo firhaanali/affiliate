@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
@@ -175,3 +177,18 @@ def test_pack_lists_every_product_of_the_video(env):
     assert ("PRODUK DI KERANJANG KUNING:\n1. Niki Dress - Rp177.000 (SKU NIKI-1)\n   https://shopee.example/p\n"
             "2. Kaos Kaki (SKU SOCK-1)\n   https://shopee.example/sock") in text
     assert "https://shopee.example/p\nhttps://shopee.example/sock" in text
+
+
+def test_cover_is_copied_and_sent_before_the_video(env, monkeypatch):
+    from sebar.render.cover import cover_path
+
+    with get_session() as s:
+        render_file = Path(s.scalars(select(Render)).first().file_path)
+    cover_path(render_file).write_bytes(b"jpeg")
+    order = []
+    monkeypatch.setattr(packs, "send_photo", lambda chat_id, path, caption="": order.append(("photo", Path(path).name)))
+    monkeypatch.setattr(packs, "send_video", lambda *a, **k: order.append(("video", Path(a[1]).name)))
+    assert packs.export_packs() == 1
+    folder = env["tmp_path"] / "media" / "shopee_ready" / "NIKI-1"
+    assert (folder / "v1_cover.jpg").read_bytes() == b"jpeg"
+    assert order == [("photo", "v1_cover.jpg"), ("video", "v1.mp4")]

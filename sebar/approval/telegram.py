@@ -90,6 +90,18 @@ def send_video(
     return int(res_json["result"]["message_id"])
 
 
+def send_photo(chat_id: int, path: Path | str, caption: str = "") -> None:
+    url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/sendPhoto"
+    p = Path(path)
+    try:
+        with open(p, "rb") as f:
+            response = httpx.post(url, data={"chat_id": str(chat_id), "caption": caption},
+                                  files={"photo": (p.name, f, "image/jpeg")}, timeout=60.0)
+            response.raise_for_status()
+    except Exception as e:
+        raise _sanitize_error(e) from None
+
+
 def answer_callback(callback_id: str, text: str) -> None:
     url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/answerCallbackQuery"
     payload = {

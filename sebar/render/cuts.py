@@ -74,6 +74,14 @@ def to_output(t: float, segments: list[Segment]) -> float:
     return offset
 
 
+def to_source(t: float, segments: list[Segment]) -> float:
+    for s, e in segments:
+        if t <= e - s:
+            return s + t
+        t -= e - s
+    return segments[-1][1]
+
+
 def map_interval(start: float, end: float, segments: list[Segment]) -> Segment | None:
     out_start, out_end = to_output(start, segments), to_output(end, segments)
     return (round(out_start, 3), round(out_end, 3)) if out_end > out_start else None

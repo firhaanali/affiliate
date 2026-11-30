@@ -403,12 +403,12 @@ def run_dryrun_pipeline(
 
         from sebar.publish import packs
 
-        orig_pack_video, orig_pack_message = packs.send_video, packs.send_message
-        packs.send_video = packs.send_message = lambda *a, **k: None
+        orig_pack_video, orig_pack_message, orig_pack_photo = packs.send_video, packs.send_message, packs.send_photo
+        packs.send_video = packs.send_message = packs.send_photo = lambda *a, **k: None
         try:
             pack_count = packs.export_packs()
         finally:
-            packs.send_video, packs.send_message = orig_pack_video, orig_pack_message
+            packs.send_video, packs.send_message, packs.send_photo = orig_pack_video, orig_pack_message, orig_pack_photo
         if pack_count != 2 * num_videos:
             raise RuntimeError(f"Expected {2 * num_videos} manual packs, got {pack_count}")
 

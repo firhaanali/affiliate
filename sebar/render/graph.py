@@ -12,6 +12,11 @@ LOUDNESS_RANGE = 11
 CUT_FADE_S = 0.01
 
 
+def crop_filter(spec: PlatformSpec) -> str:
+    w, h = spec.width, spec.height
+    return f"crop='min(iw,ih*{w}/{h})':'min(ih,iw*{h}/{w})',scale={w}:{h},setsar=1"
+
+
 def build_filter_graph(
     *,
     segments: list[tuple[float, float]],
@@ -24,7 +29,6 @@ def build_filter_graph(
     overlays: str | None = None,
 ) -> str:
     length = sum(end - start for start, end in segments)
-    w, h = spec.width, spec.height
     k = len(segments)
 
     parts = [
@@ -42,7 +46,7 @@ def build_filter_graph(
 
     video = (
         ";".join(parts) + ";"
-        f"[vcat]crop='min(iw,ih*{w}/{h})':'min(ih,iw*{h}/{w})',scale={w}:{h},setsar=1,split[base][graded];"
+        f"[vcat]{crop_filter(spec)},split[base][graded];"
         f"[graded]lut3d=file='{lut_path}'[lut];"
         f"[base][lut]blend=all_expr='A*(1-{look.intensity})+B*{look.intensity}',format=yuv420p[{'vbase' if overlays else 'v'}]"
     )

@@ -121,3 +121,14 @@ def test_plan_passes_registered_moods(seeded, fake_llm):
         s.add(Asset(type=AssetType.lut, tags=["neutral"], path="l.cube"))
     plan_module.plan(1)
     assert fake_llm[0]["moods"] == ["ceria", "tenang"]
+
+
+def test_plan_names_every_product_and_rejects_unknown_extra_sku(seeded, fake_llm):
+    with get_session() as s:
+        s.add(Product(sku="SOCK-1", name="Kaos Kaki", price=None))
+        s.get(Video, 1).extra_skus = ["SOCK-1"]
+        s.get(Video, 2).sku, s.get(Video, 2).extra_skus = "DEMO-001", ["NOPE-2"]
+    plan_module.plan(1)
+    assert fake_llm[0]["product_name"] == "Demo Gamis, Kaos Kaki"
+    with pytest.raises(PermanentError, match="NOPE-2"):
+        plan_module.plan(2)

@@ -8,7 +8,6 @@ from db.models import (
     AssetType,
     EditPlan,
     Platform,
-    Product,
     Render,
     Transcript,
     Video,
@@ -17,6 +16,7 @@ from db.models import (
 from db.session import get_session
 from sebar.engine import PermanentError, register_step
 from sebar.planner.generate import generate_edit_plan
+from sebar.products.catalog import missing_skus, video_products
 
 PLATFORMS = [Platform.youtube, Platform.instagram, Platform.shopee, Platform.tiktok]
 MAX_PLAN_VERSIONS = 3
@@ -47,12 +47,10 @@ def plan(video_id: int) -> VideoStatus | None:
         transcript = session.get(Transcript, video_id)
         if video is None or transcript is None:
             raise PermanentError(f"video {video_id} has no transcript")
-        product = session.get(Product, video.sku) if video.sku else None
-        if product is None:
-            raise PermanentError(
-                f"video {video_id}: SKU {video.sku!r} is not in products"
-            )
-        product_name = product.name
+        missing = missing_skus(session, video) if video.sku else [None]
+        if missing:
+            raise PermanentError(f"video {video_id}: SKU {missing} is not in products")
+        product_name = ", ".join(p.name for p in video_products(session, video))
         srt, duration_s = transcript.srt, transcript.words_json["duration_s"]
         has_narration = video.has_narration
         moods = _available_moods(session)
@@ -111,10 +109,9 @@ def replan(video_id: int) -> VideoStatus | None:
         )
         video = session.get(Video, video_id)
         transcript = session.get(Transcript, video_id)
-        product = session.get(Product, video.sku) if video and video.sku else None
-        if transcript is None or product is None:
+        if transcript is None or video is None or not video.sku or missing_skus(session, video):
             raise PermanentError(f"video {video_id} is missing transcript or product")
-        product_name = product.name
+        product_name = ", ".join(p.name for p in video_products(session, video))
         srt, duration_s = transcript.srt, transcript.words_json["duration_s"]
         has_narration = video.has_narration
         moods = _available_moods(session)

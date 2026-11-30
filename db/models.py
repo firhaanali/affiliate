@@ -98,6 +98,7 @@ class Video(Base):
     checksum: Mapped[str] = mapped_column(String(64), unique=True)
     source_type: Mapped[SourceType] = mapped_column(_enum(SourceType))
     sku: Mapped[str | None] = mapped_column(String(64), index=True)
+    extra_skus: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
     file_name: Mapped[str] = mapped_column(String(300))
     has_narration: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     status: Mapped[VideoStatus] = mapped_column(

@@ -13,6 +13,7 @@ from db.states import advance, log_event
 from sebar.approval.notify import MAX_FILE_BYTES
 from sebar.approval.telegram import approver_ids, send_message, send_video
 from sebar.planner.schema import format_price
+from sebar.products.catalog import video_products
 from sebar.publish import drive_export
 from sebar.publish.affiliate import affiliate_footer
 from sebar.specs import load_brand
@@ -42,23 +43,25 @@ def _export_dir(folder: str) -> Path:
     return (media if media.is_absolute() else BASE_DIR / media) / folder
 
 
-def _caption_text(platform: Platform, plan: dict, product: Product | None, sku: str | None = None) -> str:
+def _caption_text(platform: Platform, plan: dict, products: list[Product]) -> str:
     section = (plan.get("platforms") or {}).get(platform.value) or {}
     body = section.get("caption") or section.get("description") or ""
     tags = " ".join(section.get("hashtags") or [])
-    footer = affiliate_footer(product, load_brand().disclosure)
+    footer = affiliate_footer(products, load_brand().disclosure)
     parts = []
     if section.get("title"):
         parts.append(f"JUDUL:\n{section['title']}")
     parts.append("CAPTION (salin semua):\n" + "\n\n".join(x for x in (body.strip(), footer, tags) if x))
     if section.get("sound_hint"):
         parts.append(f"SARAN GAYA LAGU (pilih di aplikasi):\n{section['sound_hint']}")
-    if product:
+    if products:
         label = "PRODUK DI KERANJANG KUNING" if platform in CART else "PRODUK YANG DITAUTKAN"
-        name = product.name if product.price is None else f"{product.name} - {format_price(product.price)}"
-        lines = [f"{name} (SKU {sku or product.sku})"]
-        if product.product_url:
-            lines.append(product.product_url)
+        lines = []
+        for i, product in enumerate(products, start=1):
+            name = product.name if product.price is None else f"{product.name} - {format_price(product.price)}"
+            lines.append(f"{i}. {name} (SKU {product.sku})")
+            if product.product_url:
+                lines.append(f"   {product.product_url}")
         parts.append(f"{label}:\n" + "\n".join(lines))
     return "\n\n".join(parts)
 
@@ -128,8 +131,7 @@ def export_shopee_packs() -> int:
                         EditPlan.video_id == video.id, EditPlan.version == render.plan_version
                     )
                 ) or {}
-                product = session.get(Product, video.sku) if video.sku else None
-                caption = _caption_text(platform, plan, product, video.sku)
+                caption = _caption_text(platform, plan, video_products(session, video))
 
                 folder = _export_dir(folder_name) / (video.sku or f"video-{video.id}")
                 folder.mkdir(parents=True, exist_ok=True)

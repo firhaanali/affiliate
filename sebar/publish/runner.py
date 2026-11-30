@@ -7,10 +7,11 @@ from typing import Callable
 from sqlalchemy import select
 
 from config.logging_config import get_logger
-from db.models import EditPlan, Platform, Post, PostStatus, Product, Render, Video, VideoStatus
+from db.models import EditPlan, Platform, Post, PostStatus, Render, Video, VideoStatus
 from db.session import get_session
 from db.states import advance
 from sebar.publish import PermanentPublishError
+from sebar.products.catalog import video_products
 from sebar.publish.affiliate import affiliate_footer, with_footer
 from sebar.publish.instagram import MAX_CAPTION_LEN, publish_reel
 from sebar.publish.schedule import aware
@@ -100,9 +101,8 @@ def _publish_one(post_id: int, now: dt.datetime) -> bool:
             select(EditPlan.plan_json).where(EditPlan.video_id == video_id)
             .order_by(EditPlan.version.desc())
         ).first()
-        sku = session.get(Video, video_id).sku
-        product = session.get(Product, sku) if sku else None
-        footer = affiliate_footer(product, load_brand().disclosure)
+        video = session.get(Video, video_id)
+        footer = affiliate_footer(video_products(session, video), load_brand().disclosure)
     plan = plan_json["platforms"][platform.value]
 
     error: str | None = None

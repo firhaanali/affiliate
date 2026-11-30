@@ -24,16 +24,21 @@ PRODUCT = Product(sku="DEMO-SHOE-001", name="Demo Sepatu Kulit", price=350000, p
 
 
 def test_footer_with_link():
-    assert affiliate_footer(PRODUCT, "#ad") == f"#ad\n{LINK}"
+    assert affiliate_footer([PRODUCT], "#ad") == f"#ad\n{LINK}"
 
 
 def test_footer_without_link_keeps_disclosure():
     product = Product(sku="X", name="X", price=1, product_url=None)
-    assert affiliate_footer(product, "#ad") == "#ad"
+    assert affiliate_footer([product], "#ad") == "#ad"
 
 
 def test_footer_without_product_keeps_disclosure():
-    assert affiliate_footer(None, "#ad") == "#ad"
+    assert affiliate_footer([], "#ad") == "#ad"
+
+
+def test_footer_lists_every_product_link_once():
+    other = Product(sku="SOCK-1", name="Kaos Kaki", price=None, product_url="https://example.com/aff/sock")
+    assert affiliate_footer([PRODUCT, other, PRODUCT], "#ad") == f"#ad\n{LINK}\nhttps://example.com/aff/sock"
 
 
 def test_with_footer_trims_body_never_footer():
@@ -123,7 +128,7 @@ def test_manual_pack_has_disclosure_and_link(env, monkeypatch, platform, folder)
     assert shopee_pack.export_shopee_packs() == 1
     text = (env / "media" / folder / PRODUCT.sku / "v1.txt").read_text()
     assert f"CAPTION (salin semua):\nEnak dipakai\n\n{DISCLOSURE}\n{LINK}\n\n#sepatu" in text
-    assert f"PRODUK DI KERANJANG KUNING:\nDemo Sepatu Kulit - Rp350.000 (SKU {PRODUCT.sku})\n{LINK}" in text
+    assert f"PRODUK DI KERANJANG KUNING:\n1. Demo Sepatu Kulit - Rp350.000 (SKU {PRODUCT.sku})\n   {LINK}" in text
 
 
 def test_approval_caption_shows_footer_even_when_truncated():

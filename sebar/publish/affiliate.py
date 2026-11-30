@@ -3,11 +3,9 @@ from __future__ import annotations
 from db.models import Product
 
 
-def affiliate_footer(product: Product | None, disclosure: str) -> str:
-    lines = [disclosure.strip()]
-    if product is not None and product.product_url:
-        lines.append(product.product_url.strip())
-    return "\n".join(lines)
+def affiliate_footer(products: list[Product], disclosure: str) -> str:
+    links = [p.product_url.strip() for p in products if p.product_url and p.product_url.strip()]
+    return "\n".join([disclosure.strip(), *dict.fromkeys(links)])
 
 
 def with_footer(text: str, footer: str, max_len: int) -> str:

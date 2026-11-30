@@ -5,10 +5,11 @@ from typing import Any
 
 from sqlalchemy import select
 
-from db.models import EditPlan, JobEvent, Product, Render, Video, VideoStatus
+from db.models import EditPlan, JobEvent, Render, Video, VideoStatus
 from db.session import get_session
 from db.states import log_event
 from sebar.approval.telegram import approver_ids, send_message, send_video
+from sebar.products.catalog import video_products
 from sebar.publish.affiliate import affiliate_footer, with_footer
 from sebar.specs import load_brand, load_platforms
 
@@ -125,9 +126,9 @@ def send_pending_approvals() -> int:
                 continue
 
             specs = load_platforms()
-            product = session.get(Product, video.sku) if video.sku else None
-            product_name = product.name if product else None
-            footer = affiliate_footer(product, load_brand().disclosure)
+            products = video_products(session, video)
+            product_name = ", ".join(p.name for p in products) or None
+            footer = affiliate_footer(products, load_brand().disclosure)
             plan_json = latest_plan.plan_json or {}
             keyboard = make_keyboard(video.id, latest_plan.version)
 

@@ -180,7 +180,7 @@ Semua file ini ditaruh di folder `assets/` di proyek.
   3. Jalankan: `python -m sebar.products.sync`
 
 - [ ] **8.2 Nama file video**
-  Nama file di Drive harus `SKU.mp4`, misalnya `DEMO-SHOE-001.mp4` (huruf besar/kecil tidak berpengaruh). SKU-nya harus ada di katalog, kalau tidak video berhenti dengan error.
+  Nama file di Drive harus `SKU.mp4`, misalnya `DEMO-SHOE-001.mp4` (huruf besar/kecil tidak berpengaruh). Kalau satu video mereview beberapa produk, gabungkan SKU-nya dengan `+`, misalnya `SEPATU-01+KAOSKAKI-02.mp4` (maksimal 5). SKU pertama adalah produk utama yang nama dan harganya tampil di video; semua produk masuk ke caption dan daftar keranjang kuning. Setiap SKU harus ada di katalog, kalau tidak video berhenti dengan error.
 
 - [ ] **8.3 Jam tayang** (hanya kalau `AUTO_PUBLISH=true`)
   Buka `config/peak_times.yaml`. Ganti angka contoh dengan jam ramai penonton asli:

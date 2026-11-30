@@ -96,7 +96,7 @@ def test_manual_mode_packs_every_platform_and_completes_video(env, monkeypatch):
     media = env["tmp_path"] / "media"
     yt = (media / "youtube_ready" / "NIKI-1" / "v1.txt").read_text()
     assert yt.startswith("JUDUL:\nReview dress")
-    assert "PRODUK YANG DITAUTKAN:\nNiki Dress - Rp177.000 (SKU NIKI-1)" in yt
+    assert "PRODUK YANG DITAUTKAN:\n1. Niki Dress - Rp177.000 (SKU NIKI-1)" in yt
     shopee = (media / "shopee_ready" / "NIKI-1" / "v1.txt").read_text()
     assert "PRODUK DI KERANJANG KUNING:" in shopee and "SARAN GAYA LAGU (pilih di aplikasi):\nceria" in shopee
     with get_session() as s:
@@ -164,3 +164,14 @@ def test_pack_message_has_uploaded_button(env, monkeypatch):
     shopee_pack.export_shopee_packs()
     button = seen[0]["reply_markup"]["inline_keyboard"][0][0]
     assert button == {"text": "✅ Sudah diunggah", "callback_data": "u:1:1:shopee"}
+
+
+def test_pack_lists_every_product_of_the_video(env):
+    with get_session() as s:
+        s.add(Product(sku="SOCK-1", name="Kaos Kaki", price=None, product_url="https://shopee.example/sock"))
+        s.get(Video, 1).extra_skus = ["SOCK-1"]
+    shopee_pack.export_shopee_packs()
+    text = (env["tmp_path"] / "media" / "shopee_ready" / "NIKI-1" / "v1.txt").read_text()
+    assert ("PRODUK DI KERANJANG KUNING:\n1. Niki Dress - Rp177.000 (SKU NIKI-1)\n   https://shopee.example/p\n"
+            "2. Kaos Kaki (SKU SOCK-1)\n   https://shopee.example/sock") in text
+    assert "https://shopee.example/p\nhttps://shopee.example/sock" in text

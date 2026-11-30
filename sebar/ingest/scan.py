@@ -17,6 +17,17 @@ log = get_logger(__name__)
 SKU_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
 
+MAX_PRODUCTS = 5
+
+
+def parse_skus(file_name: str) -> list[str] | None:
+    parts = Path(file_name).stem.strip().upper().split("+")
+    skus = list(dict.fromkeys(p.strip() for p in parts))
+    if len(skus) > MAX_PRODUCTS or not all(SKU_PATTERN.match(s) for s in skus):
+        return None
+    return skus
+
+
 def parse_sku(file_name: str) -> str | None:
     stem = Path(file_name).stem.strip().upper()
     if not SKU_PATTERN.match(stem):
@@ -63,18 +74,15 @@ def _scan(target_folder: str, *, has_narration: bool) -> int:
             log.debug("Skipping already ingested file %s (md5=%s)", f.name, f.md5)
             continue
 
-        sku = parse_sku(f.name)
+        skus = parse_skus(f.name) or []
+        sku = skus[0] if skus else None
         suffix = Path(f.name).suffix
 
         with get_session() as session:
-            if sku is not None:
-                product = session.get(Product, sku)
-                if product is None:
-                    log.warning(
-                        "Product SKU %r for file %r not found in products table",
-                        sku,
-                        f.name,
-                    )
+            if skus:
+                for s in skus:
+                    if session.get(Product, s) is None:
+                        log.warning("Product SKU %r for file %r not found in products table", s, f.name)
             else:
                 log.warning("File %r has unparseable SKU", f.name)
 
@@ -83,6 +91,7 @@ def _scan(target_folder: str, *, has_narration: bool) -> int:
                 checksum=f.md5,
                 source_type=SourceType.final,
                 sku=sku,
+                extra_skus=skus[1:],
                 file_name=f.name,
                 has_narration=has_narration,
                 status=VideoStatus.discovered,

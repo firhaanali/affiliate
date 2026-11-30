@@ -11,7 +11,7 @@ import db.session
 from db.models import Base, Product, SourceType, Video, VideoStatus
 from sebar.celery_app import scan_drive
 from sebar.ingest.drive import DriveFile, download
-from sebar.ingest.scan import parse_sku, scan_folder
+from sebar.ingest.scan import parse_sku, parse_skus, scan_folder
 
 
 @pytest.fixture()
@@ -27,6 +27,14 @@ def db_session(monkeypatch):
         "SessionLocal",
         sessionmaker(bind=eng, autoflush=False, expire_on_commit=False),
     )
+
+
+def test_parse_skus_multiple_products():
+    assert parse_skus("sepatu-01+kaoskaki-02.mp4") == ["SEPATU-01", "KAOSKAKI-02"]
+    assert parse_skus("A-1+A-1.mp4") == ["A-1"]
+    assert parse_skus("A-1.mp4") == ["A-1"]
+    assert parse_skus("A-1+bad sku.mp4") is None
+    assert parse_skus("+".join(f"S{i}" for i in range(6)) + ".mp4") is None
 
 
 def test_parse_sku_cases():
@@ -296,3 +304,16 @@ def test_music_folder_videos_are_marked_without_narration(db_session, tmp_path, 
     with db.session.get_session() as s:
         by_file = {v.file_name: v.has_narration for v in s.scalars(select(Video))}
     assert by_file == {"GMS-ALYA-01.mp4": True, "GMS-ALYA-02.mp4": False}
+
+
+def test_multi_product_file_stores_primary_and_extra_skus(db_session, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "media_dir", str(tmp_path))
+    monkeypatch.setattr(settings, "drive_final_folder_id", "folder_test")
+    fake_file = DriveFile(id="d2", name="sepatu-01+kaoskaki-02.mp4", md5="m2", size=1)
+    monkeypatch.setattr("sebar.ingest.drive.list_videos", lambda folder_id: [fake_file])
+    monkeypatch.setattr("sebar.ingest.drive.download", lambda file_id, dest: dest.write_bytes(b"v"))
+    monkeypatch.setattr("sebar.ingest.scan.dispatch_next", lambda vid, status: None)
+    assert scan_folder() == 1
+    with db.session.get_session() as s:
+        v = s.scalars(select(Video)).one()
+        assert (v.sku, v.extra_skus) == ("SEPATU-01", ["KAOSKAKI-02"])

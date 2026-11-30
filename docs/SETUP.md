@@ -202,7 +202,7 @@ Semua file ini ditaruh di folder `assets/` di proyek.
   ```
   docker compose up -d --build
   ```
-  Service `migrate` jalan sekali di awal (migrasi database dan pendaftaran aset), lalu `api`, `worker-heavy`, `worker-light`, dan `beat` menyala. Cek dengan `curl localhost:8000/health`. Di Mac tanpa Docker Desktop bisa memakai Colima: `brew install colima docker docker-compose`, lalu `colima start --cpu 4 --memory 6`.
+  Service `migrate` jalan sekali di awal (migrasi database dan pendaftaran aset), lalu `api`, `worker-heavy`, `worker-light`, dan `beat` menyala. Cek dengan `curl localhost:8000/health`. Model Whisper diunduh sekali (sekitar 3 menit) lalu disimpan di volume `whisper-models`, jadi container baru tidak mengunduh ulang. Di Mac tanpa Docker Desktop bisa memakai Colima: `brew install colima docker docker-compose`, lalu `colima start --cpu 4 --memory 6`.
 
 - [ ] **9.4 Pasang webhook Telegram** (langkah 1.4).
 

@@ -6,8 +6,10 @@ x-app: &app
   environment:
     DATABASE_URL: postgresql+psycopg2://sebar:sebar@db:5432/affiliate
     REDIS_URL: redis://redis:6379/1
+    HF_HUB_DISABLE_XET: "1"
   volumes:
     - media:/app/media
+    - whisper-models:/root/.cache/huggingface
   depends_on:
     db:
       condition: service_healthy
@@ -73,3 +75,4 @@ services:
 volumes:
   pgdata:
   media:
+  whisper-models:

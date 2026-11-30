@@ -1,7 +1,7 @@
 import logging
 import sys
 
-from config.settings import settings
+from config.settings import BASE_DIR, settings
 
 _configured = False
 
@@ -9,12 +9,14 @@ _configured = False
 def get_logger(name: str) -> logging.Logger:
     global _configured
     if not _configured:
+        log_dir = BASE_DIR / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
         logging.basicConfig(
             level=getattr(logging, settings.log_level.upper(), logging.INFO),
             format="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
             handlers=[
                 logging.StreamHandler(sys.stdout),
-                logging.FileHandler("logs/app.log", encoding="utf-8"),
+                logging.FileHandler(log_dir / "app.log", encoding="utf-8"),
             ],
         )
         for noisy in ("httpx", "httpcore"):

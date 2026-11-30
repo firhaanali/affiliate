@@ -1,8 +1,11 @@
 x-app: &app
-  build: .
+  image: affiliate-app:latest
   env_file:
     - path: .env
       required: false
+  environment:
+    DATABASE_URL: postgresql+psycopg2://sebar:sebar@db:5432/affiliate
+    REDIS_URL: redis://redis:6379/1
   volumes:
     - media:/app/media
   depends_on:
@@ -10,6 +13,8 @@ x-app: &app
       condition: service_healthy
     redis:
       condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
 
 services:
   db:
@@ -33,6 +38,19 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  migrate:
+    build: .
+    image: affiliate-app:latest
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg2://sebar:sebar@db:5432/affiliate
+    command: sh -c "alembic upgrade head && python -m affiliate.assets_sync"
+    depends_on:
+      db:
+        condition: service_healthy
 
   api:
     <<: *app

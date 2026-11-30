@@ -195,19 +195,14 @@ Semua file ini ditaruh di folder `assets/` di proyek.
 - [ ] **9.1 Siapkan server**
   Butuh mesin dengan Docker, alamat **HTTPS publik** (untuk webhook Telegram), dan CPU yang cukup (render sekitar 1 menit per video).
 
-- [ ] **9.2 Sesuaikan `.env` untuk Docker**
-  Ganti alamat database dan Redis ke nama layanan Docker:
-  ```
-  DATABASE_URL=postgresql+psycopg2://sebar:sebar@db:5432/affiliate
-  REDIS_URL=redis://redis:6379/1
-  ```
-  Nilai `localhost` bawaan hanya berlaku di luar Docker.
+- [ ] **9.2 `.env` untuk Docker**
+  Pakai `.env` yang sama. Alamat database dan Redis untuk Docker sudah diatur di `docker-compose.yml`, jadi tidak perlu diubah.
 
 - [ ] **9.3 Jalankan**
   ```
   docker compose up -d --build
   ```
-  Konfigurasi Docker ini belum pernah diuji.
+  Service `migrate` jalan sekali di awal (migrasi database dan pendaftaran aset), lalu `api`, `worker-heavy`, `worker-light`, dan `beat` menyala. Cek dengan `curl localhost:8000/health`. Di Mac tanpa Docker Desktop bisa memakai Colima: `brew install colima docker docker-compose`, lalu `colima start --cpu 4 --memory 6`.
 
 - [ ] **9.4 Pasang webhook Telegram** (langkah 1.4).
 

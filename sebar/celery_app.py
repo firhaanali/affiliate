@@ -36,7 +36,7 @@ celery_app.conf.update(
         "refresh-instagram-token": {"task": "sebar.refresh_instagram_token", "schedule": 86400.0},
         "archive-drive": {"task": "sebar.archive_drive", "schedule": 300.0},
         "send-alerts": {"task": "sebar.send_alerts", "schedule": 60.0},
-        "export-shopee-packs": {"task": "sebar.export_shopee_packs", "schedule": 300.0},
+        "export-packs": {"task": "sebar.export_packs", "schedule": 300.0},
         "weekly-report": {"task": "sebar.weekly_report", "schedule": crontab(hour=8, minute=0, day_of_week="mon")},
     },
 )
@@ -135,9 +135,9 @@ def send_alerts() -> int:
     return send_failure_alerts()
 
 
-@celery_app.task(name="sebar.export_shopee_packs")
-def export_shopee_packs() -> int:
-    from sebar.publish.shopee_pack import export_shopee_packs as run
+@celery_app.task(name="sebar.export_packs")
+def export_packs() -> int:
+    from sebar.publish.packs import export_packs as run
 
     return run()
 

@@ -100,7 +100,7 @@ def _finish_if_all_packed(session, video: Video) -> None:
     session.commit()
 
 
-def export_shopee_packs() -> int:
+def export_packs() -> int:
     created = 0
     with get_session() as session:
         videos = session.scalars(

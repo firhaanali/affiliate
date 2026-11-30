@@ -13,7 +13,7 @@ from db.models import (
 )
 from db.session import get_session
 from sebar.approval.notify import format_caption
-from sebar.publish import runner, shopee_pack
+from sebar.publish import packs, runner
 from sebar.publish.affiliate import affiliate_footer, with_footer
 from sebar.publish.instagram import MAX_CAPTION_LEN
 from sebar.specs import BrandSpec, load_brand
@@ -122,10 +122,10 @@ def test_long_text_keeps_footer_within_platform_limits(env, monkeypatch):
 
 @pytest.mark.parametrize("platform,folder", [("shopee", "shopee_ready"), ("tiktok", "tiktok_ready")])
 def test_manual_pack_has_disclosure_and_link(env, monkeypatch, platform, folder):
-    monkeypatch.setattr(shopee_pack, "send_video", lambda *a, **k: None)
-    monkeypatch.setattr(shopee_pack, "send_message", lambda *a, **k: None)
+    monkeypatch.setattr(packs, "send_video", lambda *a, **k: None)
+    monkeypatch.setattr(packs, "send_message", lambda *a, **k: None)
     _seed(env, {platform: {"caption": "Enak dipakai", "hashtags": ["#sepatu"]}})
-    assert shopee_pack.export_shopee_packs() == 1
+    assert packs.export_packs() == 1
     text = (env / "media" / folder / PRODUCT.sku / "v1.txt").read_text()
     assert f"CAPTION (salin semua):\nEnak dipakai\n\n{DISCLOSURE}\n{LINK}\n\n#sepatu" in text
     assert f"PRODUK DI KERANJANG KUNING:\n1. Demo Sepatu Kulit - Rp350.000 (SKU {PRODUCT.sku})\n   {LINK}" in text

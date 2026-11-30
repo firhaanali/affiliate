@@ -15,7 +15,7 @@ from db.session import get_session
 from sebar.engine import PermanentError, register_step
 from sebar.planner.schema import EditPlan as Plan
 from sebar.render.graph import render as render_graph
-from sebar.publish.shopee_pack import manual_platforms
+from sebar.publish.packs import manual_platforms
 from sebar.render.overlays import build_overlay_chain
 from sebar.specs import load_brand, load_platforms
 

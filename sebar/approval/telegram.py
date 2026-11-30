@@ -194,7 +194,7 @@ def handle_update(update: dict) -> None:
         return
 
     if m := _UPLOADED_RE.match(data):
-        from sebar.publish.shopee_pack import mark_uploaded
+        from sebar.publish.packs import mark_uploaded
 
         new = mark_uploaded(int(m.group(1)), int(m.group(2)), m.group(3), str(from_id))
         answer_callback(cb_id, "Dicatat" if new else "Sudah dicatat")

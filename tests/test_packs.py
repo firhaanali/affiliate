@@ -10,7 +10,7 @@ import db.session
 from config.settings import settings
 from db.models import Base, EditPlan, JobEvent, Platform, Product, Render, SourceType, Video, VideoStatus
 from db.session import get_session
-from sebar.publish import shopee_pack
+from sebar.publish import packs
 
 
 @pytest.fixture()
@@ -21,8 +21,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "media_dir", str(tmp_path / "media"))
     monkeypatch.setattr(settings, "telegram_approver_chat_ids", "123")
     sent = []
-    monkeypatch.setattr(shopee_pack, "send_video", lambda *a, **k: sent.append(a))
-    monkeypatch.setattr(shopee_pack, "send_message", lambda *a, **k: sent.append(a))
+    monkeypatch.setattr(packs, "send_video", lambda *a, **k: sent.append(a))
+    monkeypatch.setattr(packs, "send_message", lambda *a, **k: sent.append(a))
 
     render = tmp_path / "shopee.mp4"
     render.write_bytes(b"video")
@@ -38,14 +38,14 @@ def env(tmp_path, monkeypatch):
 
 
 def test_exports_pack_once(env):
-    assert shopee_pack.export_shopee_packs() == 1
+    assert packs.export_packs() == 1
     folder = env["tmp_path"] / "media" / "shopee_ready" / "NIKI-1"
     assert (folder / "v1.mp4").read_bytes() == b"video"
     text = (folder / "v1.txt").read_text()
     assert "Adem seharian" in text and "#dress" in text and "Rp177.000" in text and "https://shopee.example/p" in text
     assert len(env["sent"]) == 1
 
-    assert shopee_pack.export_shopee_packs() == 0
+    assert packs.export_packs() == 0
     with get_session() as s:
         assert s.scalar(select(JobEvent.id).where(JobEvent.step == "shopee_pack")) is not None
 
@@ -59,22 +59,22 @@ def test_tiktok_pack_has_sound_hint_and_no_shopee_side_effects(env):
                      file_path=str(env["tmp_path"] / "shopee.mp4"), duration_s=20.0))
         for r in s.scalars(select(Render).where(Render.platform == Platform.shopee)):
             s.delete(r)
-    assert shopee_pack.export_shopee_packs() == 1
+    assert packs.export_packs() == 1
     text = (env["tmp_path"] / "media" / "tiktok_ready" / "NIKI-1" / "v1.txt").read_text()
     assert "Siapa mau?" in text and "#fyp" in text and "santai tempo sedang" in text
-    assert shopee_pack.export_shopee_packs() == 0
+    assert packs.export_packs() == 0
 
 
 def test_skips_unapproved_videos(env):
     with get_session() as s:
         s.get(Video, 1).status = VideoStatus.awaiting_approval
-    assert shopee_pack.export_shopee_packs() == 0
+    assert packs.export_packs() == 0
 
 
 def test_pack_without_price_shows_name_only(env):
     with get_session() as s:
         s.get(Product, "NIKI-1").price = None
-    assert shopee_pack.export_shopee_packs() == 1
+    assert packs.export_packs() == 1
     text = (env["tmp_path"] / "media" / "shopee_ready" / "NIKI-1" / "v1.txt").read_text()
     assert "Niki Dress" in text and "Rp" not in text and "https://shopee.example/p" in text
 
@@ -92,7 +92,7 @@ def _all_platform_plan(env):
 def test_manual_mode_packs_every_platform_and_completes_video(env, monkeypatch):
     monkeypatch.setattr(settings, "auto_publish", False)
     _all_platform_plan(env)
-    assert shopee_pack.export_shopee_packs() == 2
+    assert packs.export_packs() == 2
     media = env["tmp_path"] / "media"
     yt = (media / "youtube_ready" / "NIKI-1" / "v1.txt").read_text()
     assert yt.startswith("JUDUL:\nReview dress")
@@ -101,13 +101,13 @@ def test_manual_mode_packs_every_platform_and_completes_video(env, monkeypatch):
     assert "PRODUK DI KERANJANG KUNING:" in shopee and "SARAN GAYA LAGU (pilih di aplikasi):\nceria" in shopee
     with get_session() as s:
         assert s.get(Video, 1).status == VideoStatus.completed
-    assert shopee_pack.export_shopee_packs() == 0
+    assert packs.export_packs() == 0
 
 
 def test_auto_publish_mode_leaves_youtube_to_the_publisher(env, monkeypatch):
     monkeypatch.setattr(settings, "auto_publish", True)
     _all_platform_plan(env)
-    assert shopee_pack.export_shopee_packs() == 1
+    assert packs.export_packs() == 1
     assert not (env["tmp_path"] / "media" / "youtube_ready").exists()
     with get_session() as s:
         assert s.get(Video, 1).status == VideoStatus.approved
@@ -117,7 +117,7 @@ def test_video_not_completed_until_every_render_is_packed(env, monkeypatch):
     monkeypatch.setattr(settings, "auto_publish", False)
     _all_platform_plan(env)
     calls = {"n": 0}
-    real = shopee_pack.shutil.copyfile
+    real = packs.shutil.copyfile
 
     def flaky(src, dst):
         calls["n"] += 1
@@ -125,43 +125,43 @@ def test_video_not_completed_until_every_render_is_packed(env, monkeypatch):
             raise OSError("disk full")
         return real(src, dst)
 
-    monkeypatch.setattr(shopee_pack.shutil, "copyfile", flaky)
+    monkeypatch.setattr(packs.shutil, "copyfile", flaky)
     with pytest.raises(OSError):
-        shopee_pack.export_shopee_packs()
+        packs.export_packs()
     with get_session() as s:
         assert s.get(Video, 1).status == VideoStatus.approved
-    assert shopee_pack.export_shopee_packs() == 1
+    assert packs.export_packs() == 1
     with get_session() as s:
         assert s.get(Video, 1).status == VideoStatus.completed
 
 
 def test_pack_goes_to_drive_and_large_video_is_sent_as_link(env, monkeypatch):
     uploaded = []
-    monkeypatch.setattr(shopee_pack.drive_export, "enabled", lambda: True)
-    monkeypatch.setattr(shopee_pack.drive_export, "upload_pack",
+    monkeypatch.setattr(packs.drive_export, "enabled", lambda: True)
+    monkeypatch.setattr(packs.drive_export, "upload_pack",
                         lambda platform, folder, files: uploaded.append((platform, folder, [f.name for f in files]))
                         or "https://drive.google.com/drive/folders/abc")
-    monkeypatch.setattr(shopee_pack, "MAX_FILE_BYTES", 1)
+    monkeypatch.setattr(packs, "MAX_FILE_BYTES", 1)
     messages = []
-    monkeypatch.setattr(shopee_pack, "send_message", lambda chat_id, text, **kw: messages.append(text))
-    assert shopee_pack.export_shopee_packs() == 1
+    monkeypatch.setattr(packs, "send_message", lambda chat_id, text, **kw: messages.append(text))
+    assert packs.export_packs() == 1
     assert uploaded == [("shopee", "NIKI-1", ["v1.mp4", "v1.txt"])]
     assert len(messages) == 1
     assert "lebih dari 49 MB" in messages[0] and "https://drive.google.com/drive/folders/abc" in messages[0]
 
 
 def test_mark_uploaded_is_idempotent_per_platform_and_version(env):
-    assert shopee_pack.mark_uploaded(1, 1, "shopee", "123") is True
-    assert shopee_pack.mark_uploaded(1, 1, "shopee", "456") is False
-    assert shopee_pack.mark_uploaded(1, 1, "tiktok", "123") is True
+    assert packs.mark_uploaded(1, 1, "shopee", "123") is True
+    assert packs.mark_uploaded(1, 1, "shopee", "456") is False
+    assert packs.mark_uploaded(1, 1, "tiktok", "123") is True
     with get_session() as s:
         assert len(s.scalars(select(JobEvent).where(JobEvent.step == "uploaded")).all()) == 2
 
 
 def test_pack_message_has_uploaded_button(env, monkeypatch):
     seen = []
-    monkeypatch.setattr(shopee_pack, "send_video", lambda *a, **kw: seen.append(kw))
-    shopee_pack.export_shopee_packs()
+    monkeypatch.setattr(packs, "send_video", lambda *a, **kw: seen.append(kw))
+    packs.export_packs()
     button = seen[0]["reply_markup"]["inline_keyboard"][0][0]
     assert button == {"text": "✅ Sudah diunggah", "callback_data": "u:1:1:shopee"}
 
@@ -170,7 +170,7 @@ def test_pack_lists_every_product_of_the_video(env):
     with get_session() as s:
         s.add(Product(sku="SOCK-1", name="Kaos Kaki", price=None, product_url="https://shopee.example/sock"))
         s.get(Video, 1).extra_skus = ["SOCK-1"]
-    shopee_pack.export_shopee_packs()
+    packs.export_packs()
     text = (env["tmp_path"] / "media" / "shopee_ready" / "NIKI-1" / "v1.txt").read_text()
     assert ("PRODUK DI KERANJANG KUNING:\n1. Niki Dress - Rp177.000 (SKU NIKI-1)\n   https://shopee.example/p\n"
             "2. Kaos Kaki (SKU SOCK-1)\n   https://shopee.example/sock") in text

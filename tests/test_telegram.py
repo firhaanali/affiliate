@@ -274,7 +274,7 @@ def spies(monkeypatch):
     monkeypatch.setattr(telegram, "answer_callback", lambda cid, text: calls["answers"].append(text))
     monkeypatch.setattr(telegram, "send_message", lambda chat_id, text, **kw: calls["messages"].append((text, kw)))
     monkeypatch.setattr(telegram, "edit_caption", lambda cid, mid, cap: calls["edits"].append(cap))
-    import sebar.publish.shopee_pack as packs
+    import sebar.publish.packs as packs
 
     monkeypatch.setattr(packs, "mark_uploaded", lambda *a: calls["uploaded"].append(a) or True)
     return calls

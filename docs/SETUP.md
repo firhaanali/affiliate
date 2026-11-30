@@ -233,6 +233,13 @@ Bawaan `AUTO_PUBLISH=false`: setiap platform (YouTube Shorts, Instagram Reels, T
 - `SARAN GAYA LAGU`: pilih lagunya di aplikasi
 - `PRODUK DI KERANJANG KUNING` (TikTok, Shopee) atau `PRODUK YANG DITAUTKAN` (YouTube, Instagram): nama, harga, SKU, dan link produk
 
+Telegram hanya bisa mengirim video di bawah 49 MB. Supaya semua paket bisa diunduh dari HP, aktifkan salinan ke Google Drive:
+1. Di Google Cloud Console, aktifkan **Google Drive API** di project yang sama dengan OAuth client (`YOUTUBE_CLIENT_ID/SECRET`).
+2. Jalankan `python -m scripts.drive_oauth`, login dengan akun Google tempat paket akan disimpan, lalu salin `DRIVE_REFRESH_TOKEN=...` ke `.env`.
+3. Paket akan muncul di folder **Affiliate siap unggah/<platform>/<SKU>/** di Drive akun itu, dan link foldernya ikut dikirim di Telegram.
+
+Izinnya `drive.file`: aplikasi hanya bisa melihat file yang ia buat sendiri, tidak bisa membaca isi Drive lainnya. Kalau OAuth client masih berstatus **Testing**, token kedaluwarsa setelah 7 hari. Ubah ke **In production** supaya tetap berlaku.
+
 Video berstatus selesai setelah semua paketnya terkirim. Kalau nanti ingin YouTube dan Instagram diunggah otomatis lewat API, isi `AUTO_PUBLISH=true` (lagu tren tidak bisa ditambahkan lewat API).
 
 ## Uji upload sungguhan (hanya untuk `AUTO_PUBLISH=true`)

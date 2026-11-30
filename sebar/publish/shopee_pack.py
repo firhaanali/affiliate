@@ -13,6 +13,7 @@ from db.states import advance, log_event
 from sebar.approval.notify import MAX_FILE_BYTES
 from sebar.approval.telegram import approver_ids, send_message, send_video
 from sebar.planner.schema import format_price
+from sebar.publish import drive_export
 from sebar.publish.affiliate import affiliate_footer
 from sebar.specs import load_brand
 
@@ -119,13 +120,19 @@ def export_shopee_packs() -> int:
                 folder = _export_dir(folder_name) / (video.sku or f"video-{video.id}")
                 folder.mkdir(parents=True, exist_ok=True)
                 target = folder / f"{tag}.mp4"
+                text_file = folder / f"{tag}.txt"
                 shutil.copyfile(render.file_path, target)
-                (folder / f"{tag}.txt").write_text(caption, encoding="utf-8")
+                text_file.write_text(caption, encoding="utf-8")
+                drive_link = (
+                    drive_export.upload_pack(platform.value, folder.name, [target, text_file])
+                    if drive_export.enabled() else None
+                )
 
+                where = f"Drive: {drive_link}" if drive_link else f"File: {target}"
+                note = f"Paket {label} siap unggah manual. {HINT}.\n{where}\n\n{caption}"
                 for chat_id in sorted(approver_ids()):
-                    note = f"Paket {label} siap unggah manual. {HINT}: {target}\n\n{caption}"
                     if target.stat().st_size > MAX_FILE_BYTES:
-                        send_message(chat_id, note[:4000])
+                        send_message(chat_id, f"Video lebih dari 49 MB, unduh dari link di bawah.\n{note}"[:4000])
                     else:
                         send_video(chat_id, str(target), note[:1000])
 

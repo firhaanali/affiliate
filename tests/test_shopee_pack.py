@@ -133,3 +133,18 @@ def test_video_not_completed_until_every_render_is_packed(env, monkeypatch):
     assert shopee_pack.export_shopee_packs() == 1
     with get_session() as s:
         assert s.get(Video, 1).status == VideoStatus.completed
+
+
+def test_pack_goes_to_drive_and_large_video_is_sent_as_link(env, monkeypatch):
+    uploaded = []
+    monkeypatch.setattr(shopee_pack.drive_export, "enabled", lambda: True)
+    monkeypatch.setattr(shopee_pack.drive_export, "upload_pack",
+                        lambda platform, folder, files: uploaded.append((platform, folder, [f.name for f in files]))
+                        or "https://drive.google.com/drive/folders/abc")
+    monkeypatch.setattr(shopee_pack, "MAX_FILE_BYTES", 1)
+    messages = []
+    monkeypatch.setattr(shopee_pack, "send_message", lambda chat_id, text: messages.append(text))
+    assert shopee_pack.export_shopee_packs() == 1
+    assert uploaded == [("shopee", "NIKI-1", ["v1.mp4", "v1.txt"])]
+    assert len(messages) == 1
+    assert "lebih dari 49 MB" in messages[0] and "https://drive.google.com/drive/folders/abc" in messages[0]

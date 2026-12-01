@@ -17,7 +17,7 @@ router = APIRouter()
 _APPROVE_RE = re.compile(r"^a:(\d+):(\d+)$")
 _ASK_REASON_RE = re.compile(r"^r:(\d+):(\d+)$")
 _UPLOADED_RE = re.compile(r"^u:(\d+):(\d+):(youtube|instagram|shopee|tiktok)$")
-_REASON_PROMPT_RE = re.compile(r"Alasan penolakan video #(\d+) v(\d+)")
+_REASON_PROMPT_RE = re.compile(r"Alasan penolakan video #(\d+) v(\d+)(?: \(pesan (\d+)\))?")
 NO_REASON = "-"
 
 
@@ -146,6 +146,16 @@ def edit_caption(chat_id: int, message_id: int, caption: str) -> None:
         raise _sanitize_error(e) from None
 
 
+def clear_buttons(chat_id: int, message_id: int) -> None:
+    url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/editMessageReplyMarkup"
+    payload = {"chat_id": chat_id, "message_id": message_id, "reply_markup": {"inline_keyboard": []}}
+    try:
+        response = httpx.post(url, json=payload, timeout=10.0)
+        response.raise_for_status()
+    except Exception as e:
+        raise _sanitize_error(e) from None
+
+
 def get_updates(offset: int | None, timeout_s: int = 30) -> list[dict[str, Any]]:
     url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/getUpdates"
     params: dict[str, Any] = {"timeout": timeout_s, "allowed_updates": json.dumps(["message", "callback_query"])}
@@ -196,9 +206,10 @@ def handle_update(update: dict) -> None:
     cb_id = cb.get("id") or ""
 
     if m := _ASK_REASON_RE.match(data):
+        ref = f" (pesan {cb_msg['message_id']})" if cb_msg.get("message_id") else ""
         send_message(
             cb_chat_id,
-            f"Alasan penolakan video #{m.group(1)} v{m.group(2)}: balas pesan ini dengan alasannya, "
+            f"Alasan penolakan video #{m.group(1)} v{m.group(2)}{ref}: balas pesan ini dengan alasannya, "
             f"atau ketik {NO_REASON} untuk menolak tanpa alasan.",
             reply_markup={"force_reply": True, "input_field_placeholder": "Alasan penolakan"},
         )
@@ -233,6 +244,8 @@ def _handle_reason_reply(chat_id: int, from_id: str, message: dict) -> None:
         "stale": "Versi ini sudah kedaluwarsa.",
     }
     send_message(chat_id, replies[outcome])
+    if outcome == "ok" and m.group(3):
+        clear_buttons(chat_id, int(m.group(3)))
 
 
 def _approve(cb_id: str, chat_id: int, cb_msg: dict, video_id: int, plan_version: int, by: str) -> None:

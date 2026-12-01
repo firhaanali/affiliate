@@ -274,6 +274,8 @@ def spies(monkeypatch):
     monkeypatch.setattr(telegram, "answer_callback", lambda cid, text: calls["answers"].append(text))
     monkeypatch.setattr(telegram, "send_message", lambda chat_id, text, **kw: calls["messages"].append((text, kw)))
     monkeypatch.setattr(telegram, "edit_caption", lambda cid, mid, cap: calls["edits"].append(cap))
+    calls["cleared"] = []
+    monkeypatch.setattr(telegram, "clear_buttons", lambda cid, mid: calls["cleared"].append((cid, mid)))
     import affiliate.publish.packs as packs
 
     monkeypatch.setattr(packs, "mark_uploaded", lambda *a: calls["uploaded"].append(a) or True)
@@ -291,7 +293,7 @@ def test_reject_button_asks_for_reason_without_deciding(client, spies):
     _post(client, _cb_payload(from_id=123, chat_id=123, data="r:7:2"))
     assert spies["decide"] == []
     text, kw = spies["messages"][0]
-    assert "Alasan penolakan video #7 v2" in text
+    assert "Alasan penolakan video #7 v2 (pesan 42)" in text
     assert kw["reply_markup"]["force_reply"] is True
     assert spies["answers"] == ["Tulis alasan penolakan"]
 
@@ -302,6 +304,19 @@ def test_reason_reply_rejects_with_note(client, spies, reply, note):
     _post(client, _reply(reply, prompt))
     assert spies["decide"] == [(7, 2, {"approved": False, "decided_by": "123", "note": note})]
     assert spies["messages"][0][0].startswith("❌ Ditolak")
+    assert spies["cleared"] == []
+
+
+def test_reason_reply_removes_buttons_from_preview(client, spies):
+    _post(client, _reply("Hook kurang kuat", "Alasan penolakan video #7 v2 (pesan 42): balas pesan ini"))
+    assert spies["decide"][0][:2] == (7, 2)
+    assert spies["cleared"] == [(123, 42)]
+
+
+def test_reason_reply_keeps_buttons_when_already_decided(client, spies, monkeypatch):
+    monkeypatch.setattr(telegram, "decide", lambda *a, **kw: "already_decided")
+    _post(client, _reply("alasan", "Alasan penolakan video #7 v2 (pesan 42): balas"))
+    assert spies["cleared"] == []
 
 
 def test_reason_reply_ignored_from_stranger_or_unrelated_message(client, spies):

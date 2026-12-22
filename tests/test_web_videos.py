@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import pytest
 from sqlalchemy import select
 
@@ -8,6 +10,10 @@ from db.session import get_session
 from affiliate import engine
 from affiliate.ingest import archive, local
 from affiliate.web import videos
+
+
+def _text(html: str) -> str:
+    return " ".join(re.sub(r"<[^>]+>", " ", html).split())
 
 
 @pytest.fixture()
@@ -90,8 +96,8 @@ def test_queue_filters_by_group_and_shows_errors(web, queued):
     with get_session() as s:
         s.add(JobEvent(video_id=7, step="plan", status="failed", message="LLM timeout"))
     html = web.get("/videos?group=failed").text
-    assert "#7 r.mp4" in html and "LLM timeout" in html
-    assert "#7 r.mp4" not in web.get("/videos?group=review").text
+    assert "#7 r.mp4" in _text(html) and "LLM timeout" in html
+    assert "#7 r.mp4" not in _text(web.get("/videos?group=review").text)
 
 
 def test_retry_failed_video_resumes_from_failed_step(web, queued):
@@ -117,7 +123,7 @@ def test_publish_failures_are_not_retried_here(web, queued):
 def test_detail_flags_missing_products_and_404(web, queued):
     _video(VideoStatus.discovered, extra_skus=["GONE-1"])
     html = web.get("/videos/7").text
-    assert "Niki Dress" in html and "GONE-1" in html and "belum ada di daftar produk" in html
+    assert "Niki Dress" in html and "GONE-1" in html and "Belum ada di daftar produk" in html
     assert web.get("/videos/999").status_code == 404
 
 

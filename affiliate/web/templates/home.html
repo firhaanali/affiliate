@@ -2,30 +2,57 @@
 {% block title %}Ringkasan{% endblock %}
 {% block content %}
 <h1>Ringkasan</h1>
-<ul class="tally">
-  {% for g in groups %}
-  <li class="tally-{{ g.key }}{% if g.count %} has{% endif %}">
-    <a href="/videos?group={{ g.key }}"><strong>{{ g.count }}</strong><span>{{ g.label }}</span></a>
-  </li>
+
+<div class="overview">
+  {% for key, href, empty in [("review", "review", "Tidak ada video yang menunggu review"), ("ready", "packs", "Belum ada paket yang menunggu diunggah")] %}
+  {% set g = groups[key] %}
+  <section class="panel desk desk-{{ key }}">
+    <div class="desk-head">
+      <p class="figure"><strong>{{ g.count }}</strong><span>{% if key == "ready" %}<span class="cart" aria-hidden="true"></span>{% endif %}{{ g.label }}</span></p>
+      {% if g.count %}<a href="/videos?group={{ key }}">Lihat semua</a>{% endif %}
+    </div>
+    {% if strips[key] %}
+    <div class="covers">
+      {% for v in strips[key] %}
+      <a href="/videos/{{ v.id }}/{{ href }}" title="{{ v.file_name }}">
+        {% if v.has_cover %}<img class="frame" src="/videos/{{ v.id }}/cover" alt="" loading="lazy">{% else %}<span class="frame"></span>{% endif %}
+        <small>{{ v.sku or "#" ~ v.id }}</small>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="none">{{ empty }}</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+
+<ul class="panel tally">
+  {% for key in ("working", "failed", "done") %}
+  {% set g = groups[key] %}
+  <li class="{% if key == 'failed' and g.count %}has-failed{% endif %}"><a href="/videos?group={{ key }}"><strong>{{ g.count }}</strong><span>{{ g.label }}</span></a></li>
   {% endfor %}
 </ul>
 
 <h2>Video terbaru</h2>
 {% if recent %}
 <table class="list">
-  <thead><tr><th>Video</th><th>Produk</th><th>Status</th><th>Diperbarui</th></tr></thead>
+  <thead><tr><th>Video</th><th>Produk</th><th>Status</th><th class="num">Diperbarui</th></tr></thead>
   <tbody>
   {% for v in recent %}
     <tr>
-      <td><a href="/videos/{{ v.id }}">#{{ v.id }} {{ v.file_name }}</a></td>
-      <td>{{ v.sku or "-" }}</td>
+      <td><div class="video-cell">
+        {% if v.has_cover %}<img class="frame thumb" src="/videos/{{ v.id }}/cover" alt="" loading="lazy">{% else %}<span class="frame thumb"></span>{% endif %}
+        <a href="/videos/{{ v.id }}"><span class="id">#{{ v.id }}</span>{{ v.file_name }}</a>
+      </div></td>
+      <td>{% if v.sku %}<code>{{ v.sku }}</code>{% else %}<span class="muted">-</span>{% endif %}</td>
       <td><span class="status s-{{ v.status }}">{{ STATUS_LABELS.get(v.status, v.status) }}</span></td>
-      <td class="muted">{{ v.updated_at | local }}</td>
+      <td class="num meta">{{ v.updated_at | local }}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
 {% else %}
-<p class="empty">Belum ada video. <a href="/upload">Upload video review pertama</a>.</p>
+<p class="empty">Belum ada video. <a href="/upload">Upload video review pertama</a></p>
 {% endif %}
 {% endblock %}

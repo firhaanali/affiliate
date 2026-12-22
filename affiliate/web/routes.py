@@ -4,6 +4,7 @@ import time
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
+from sqlalchemy import select
 
 from db.models import Video, VideoStatus
 from db.session import get_session
@@ -39,25 +40,42 @@ def logout():
     return response
 
 
+STRIP = 5
+
+
+def _strip(session, videos: list[Video], covers: dict) -> list[dict]:
+    return [{"id": v.id, "file_name": v.file_name, "sku": v.sku, "has_cover": v.id in covers} for v in videos]
+
+
 @router.get("/")
 def home(request: Request):
     counts = get_summary()["videos"]
     with get_session() as s:
         waiting = waiting_for_upload(s)
         waiting_completed = sum(1 for vid in waiting if s.get(Video, vid).status == VideoStatus.completed)
-    groups = []
+        to_review = s.scalars(select(Video).where(Video.status == VideoStatus.awaiting_approval)
+                              .order_by(Video.updated_at.desc()).limit(STRIP)).all()
+        to_upload = s.scalars(select(Video).where(Video.id.in_(waiting))
+                              .order_by(Video.updated_at.desc()).limit(STRIP)).all()
+        covers = review.cover_files(s, [v.id for v in [*to_review, *to_upload]])
+        strips = {"review": _strip(s, to_review, covers), "ready": _strip(s, to_upload, covers)}
+    groups = {}
     for key, (label, statuses) in videos.GROUPS.items():
         count = sum(counts.get(x, 0) for x in statuses)
         if key == "ready":
             count = len(waiting)
         elif key == "done":
             count -= waiting_completed
-        groups.append({"key": key, "label": label, "count": count})
+        groups[key] = {"key": key, "label": label, "count": count}
     recent = get_videos(limit=8)
     for row in recent:
         if row["id"] in waiting:
             row["status"] = "ready"
-    return page(request, "home.html", groups=groups, recent=recent)
+    with get_session() as s:
+        recent_covers = review.cover_files(s, [r["id"] for r in recent])
+    for row in recent:
+        row["has_cover"] = row["id"] in recent_covers
+    return page(request, "home.html", groups=groups, strips=strips, recent=recent)
 
 
 router.include_router(products.router)

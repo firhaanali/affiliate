@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import FileResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from config.logging_config import get_logger
 from db.models import EditPlan, Render, Video, VideoStatus
@@ -31,6 +31,34 @@ def plan_renders(session, video_id: int, version: int) -> list[Render]:
     renders = session.scalars(select(Render).where(Render.video_id == video_id,
                                                    Render.plan_version == version)).all()
     return sorted(renders, key=lambda r: PLATFORM_ORDER.index(r.platform.value))
+
+
+def cover_files(session, video_ids) -> dict[int, Path]:
+    ids = list(video_ids)
+    if not ids:
+        return {}
+    latest = dict(session.execute(
+        select(EditPlan.video_id, func.max(EditPlan.version))
+        .where(EditPlan.video_id.in_(ids)).group_by(EditPlan.video_id)
+    ).all())
+    renders = session.scalars(select(Render).where(Render.video_id.in_(list(latest)))).all()
+    covers: dict[int, Path] = {}
+    for render in sorted(renders, key=lambda r: PLATFORM_ORDER.index(r.platform.value)):
+        if render.plan_version != latest[render.video_id] or render.video_id in covers:
+            continue
+        cover = cover_path(Path(render.file_path))
+        if cover.is_file():
+            covers[render.video_id] = cover
+    return covers
+
+
+@router.get("/videos/{video_id}/cover")
+def video_cover(video_id: int):
+    with get_session() as s:
+        cover = cover_files(s, [video_id]).get(video_id)
+    if cover is None:
+        raise HTTPException(status_code=404)
+    return FileResponse(cover, media_type="image/jpeg")
 
 
 @router.get("/videos/{video_id}/review")

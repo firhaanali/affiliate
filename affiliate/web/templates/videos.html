@@ -11,23 +11,26 @@
   <a href="/videos?group={{ key }}" {% if group == key %}aria-current="page"{% endif %}>{{ name }}</a>
   {% endfor %}
 </nav>
-{% if busy %}<p class="muted" data-refresh="10">Ada video yang sedang diproses. Halaman ini diperbarui otomatis.</p>{% endif %}
+{% if busy %}<p class="auto" data-refresh="10"><span class="dot" aria-hidden="true"></span>Ada video yang sedang diproses, halaman ini diperbarui otomatis</p>{% endif %}
 {% if rows %}
 <table class="list">
-  <thead><tr><th>Video</th><th>Produk</th><th>Status</th><th>Diperbarui</th></tr></thead>
+  <thead><tr><th>Video</th><th>Produk</th><th>Status</th><th class="num">Diperbarui</th></tr></thead>
   <tbody>
   {% for v in rows %}
     <tr>
-      <td><a href="/videos/{{ v.id }}">#{{ v.id }} {{ v.file_name }}</a>
-        {% if v.error %}<br><small class="error">{{ v.error[:160] }}</small>{% endif %}</td>
-      <td>{% for sku in v.skus %}<code>{{ sku }}</code> {% endfor %}</td>
+      <td><div class="video-cell">
+        {% if v.has_cover %}<img class="frame thumb" src="/videos/{{ v.id }}/cover" alt="" loading="lazy">{% else %}<span class="frame thumb"></span>{% endif %}
+        <div><a href="/videos/{{ v.id }}"><span class="id">#{{ v.id }}</span>{{ v.file_name }}</a>
+        {% if v.error %}<small class="error">{{ v.error[:160] }}</small>{% endif %}</div>
+      </div></td>
+      <td><span class="skus">{% for sku in v.skus %}<code>{{ sku }}</code>{% endfor %}</span></td>
       <td><span class="status s-{{ v.status }}">{{ STATUS_LABELS.get(v.status, v.status) }}</span></td>
-      <td class="muted">{{ v.updated_at | local }}</td>
+      <td class="num meta">{{ v.updated_at | local }}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
 {% else %}
-<p class="empty">Tidak ada video di sini.</p>
+<p class="empty">Tidak ada video di sini</p>
 {% endif %}
 {% endblock %}

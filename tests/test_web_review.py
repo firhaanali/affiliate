@@ -45,6 +45,15 @@ def test_render_files_are_served(web, pending):
     assert web.get("/renders/99/video").status_code == 404
 
 
+def test_video_cover_uses_the_latest_plan_and_shows_on_home(web, pending, web_env):
+    assert web.get("/videos/3/cover").content == b"jpg"
+    assert 'src="/videos/3/cover"' in web.get("/").text
+    with get_session() as s:
+        s.add(EditPlan(video_id=3, version=3, llm_provider="t", llm_model="t", plan_json={}))
+    assert web.get("/videos/3/cover").status_code == 404
+    assert web.get("/videos/99/cover").status_code == 404
+
+
 def test_approve_goes_to_packs(web, pending):
     response = web.post("/videos/3/review", data={"plan_version": 2, "action": "approve"})
     assert response.headers["location"] == "/videos/3/packs?m=approved"

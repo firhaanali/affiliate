@@ -13,6 +13,7 @@ from affiliate.products.catalog import video_skus
 from affiliate.publish.packs import waiting_for_upload
 from affiliate.status import get_video_detail
 from affiliate.web.common import back, page
+from affiliate.web.review import cover_files
 
 log = get_logger(__name__)
 router = APIRouter()
@@ -84,7 +85,8 @@ def list_videos(request: Request, group: str = ""):
                     select(JobEvent.message).where(JobEvent.video_id == v.id, JobEvent.status == "failed")
                     .order_by(JobEvent.id.desc()).limit(1)
                 )
-        rows = [{"id": v.id, "file_name": v.file_name, "skus": video_skus(v),
+        covers = cover_files(s, [v.id for v in videos])
+        rows = [{"id": v.id, "file_name": v.file_name, "skus": video_skus(v), "has_cover": v.id in covers,
                  "status": "ready" if v.id in waiting else v.status.value,
                  "updated_at": v.updated_at, "error": errors.get(v.id)} for v in videos]
     busy = any(r["status"] in WORKING for r in rows)
@@ -103,7 +105,8 @@ def video_detail(request: Request, video_id: int):
         names = {p.sku: p.name for p in _products(s)}
         products = [(sku, names.get(sku)) for sku in video_skus(video)]
         can_retry = retry_target(s, video_id) is not None
-    return page(request, "video.html", video=detail, products=products, can_retry=can_retry,
+        has_cover = bool(cover_files(s, [video_id]))
+    return page(request, "video.html", video=detail, products=products, can_retry=can_retry, has_cover=has_cover,
                 busy=detail["status"] in WORKING)
 
 

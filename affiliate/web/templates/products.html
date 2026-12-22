@@ -5,19 +5,19 @@
   <h1>Produk</h1>
   <a class="button primary" href="/products/new">Tambah produk</a>
 </div>
-<p class="muted">Nama, harga, dan link di sini dipakai untuk teks di video, caption, dan daftar keranjang. AI tidak pernah mengarang harga.</p>
+<p class="lead">Nama, harga, dan link di sini dipakai untuk teks di video, caption, dan daftar keranjang. AI tidak pernah mengarang harga.</p>
 
 {% if products %}
-<table class="list">
+<table class="mt-24 list">
   <thead><tr><th>Produk</th><th>SKU</th><th class="num">Harga</th><th>Link affiliate</th><th class="num">Video</th><th></th></tr></thead>
   <tbody>
   {% for p in products %}
     <tr>
       <td><a href="/products/{{ p.sku }}">{{ p.name }}</a></td>
       <td><code>{{ p.sku }}</code></td>
-      <td class="num">{{ p.price | rupiah }}</td>
+      <td class="num meta">{{ p.price | rupiah }}</td>
       <td class="clip">{% if p.product_url %}<a href="{{ p.product_url }}" target="_blank" rel="noopener noreferrer">{{ p.product_url }}</a>{% else %}<span class="error">Belum ada</span>{% endif %}</td>
-      <td class="num">{{ usage.get(p.sku, 0) }}</td>
+      <td class="num meta">{{ usage.get(p.sku, 0) }}</td>
       <td>
         {% if not usage.get(p.sku) %}
         <form method="post" action="/products/{{ p.sku }}/delete" data-confirm="Hapus {{ p.name }}?">
@@ -30,11 +30,11 @@
   </tbody>
 </table>
 {% else %}
-<p class="empty">Belum ada produk. Tambahkan produk yang akan direview, atau impor dari CSV di bawah.</p>
+<p class="mt-24 empty">Belum ada produk. Tambahkan produk yang akan direview, atau impor dari CSV di bawah</p>
 {% endif %}
 
 <h2>Impor dan ekspor CSV</h2>
-<p class="muted">Kolom: <code>sku</code>, <code>name</code>, <code>price</code>, <code>product_url</code>. SKU yang sudah ada akan diperbarui.</p>
+<p class="mb-12 muted">Kolom: <code>sku</code>, <code>name</code>, <code>price</code>, <code>product_url</code>. SKU yang sudah ada akan diperbarui.</p>
 <form method="post" action="/products/import" enctype="multipart/form-data" class="row">
   <input type="file" name="file" accept=".csv,text/csv" required>
   <button>Impor CSV</button>

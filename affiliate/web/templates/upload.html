@@ -3,12 +3,12 @@
 {% block content %}
 <h1>Upload video review</h1>
 {% if not products %}
-<p class="empty">Tambahkan produk dulu supaya nama, harga, dan link di video tidak dikarang. <a href="/products/new">Tambah produk</a></p>
+<p class="mt-24 empty">Tambahkan produk dulu supaya nama, harga, dan link di video tidak dikarang. <a href="/products/new">Tambah produk</a></p>
 {% else %}
-<form method="post" action="/upload" enctype="multipart/form-data" class="stack form" data-upload>
+<form method="post" action="/upload" enctype="multipart/form-data" class="panel stack form" data-upload>
   <label for="file">Video mentah</label>
   <input id="file" name="file" type="file" accept="video/mp4,video/quicktime,video/x-m4v,video/x-matroska,video/webm,.mp4,.mov,.m4v,.mkv,.webm" required>
-  <small class="muted">MP4, MOV, M4V, MKV, atau WEBM, maksimal 4 GB. Video yang sama tidak akan diproses dua kali.</small>
+  <small class="muted">MP4, MOV, M4V, MKV, atau WEBM, maksimal 4 GB. Video yang sama tidak akan diproses dua kali</small>
 
   <label for="main_sku">Produk utama</label>
   <select id="main_sku" name="main_sku" required>
@@ -26,7 +26,7 @@
   {% endif %}
 
   <label class="pick"><input type="checkbox" name="narration" value="1" checked> Video berisi suara saya menjelaskan produk</label>
-  <small class="muted">Hilangkan centang untuk video tanpa narasi; subtitle dan pemotongan jeda dilewati.</small>
+  <small class="muted">Hilangkan centang untuk video tanpa narasi; subtitle dan pemotongan jeda dilewati</small>
 
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   <progress hidden max="100" value="0"></progress>

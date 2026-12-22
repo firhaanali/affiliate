@@ -1,10 +1,16 @@
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from db.models import EditPlan, Platform, Product, Render, SourceType, Video, VideoStatus
 from db.session import get_session
 from affiliate.publish import packs as packs_mod
+
+
+def _text(html: str) -> str:
+    return " ".join(re.sub(r"<[^>]+>", " ", html).split())
 
 
 @pytest.fixture()
@@ -85,13 +91,13 @@ def test_ready_group_follows_upload_marks(web, ready):
     with get_session() as s:
         assert s.get(Video, 4).status == VideoStatus.completed
     home = web.get("/").text
-    assert "<strong>1</strong><span>Siap unggah</span>" in home
-    assert "<strong>0</strong><span>Selesai</span>" in home
-    assert "#4 niki.mp4" in web.get("/videos?group=ready").text
-    assert "#4 niki.mp4" not in web.get("/videos?group=done").text
+    assert "1 Siap unggah" in _text(home)
+    assert "0 Selesai" in _text(home)
+    assert "#4 niki.mp4" in _text(web.get("/videos?group=ready").text)
+    assert "#4 niki.mp4" not in _text(web.get("/videos?group=done").text)
     for platform in ("tiktok", "youtube"):
         web.post(f"/videos/4/packs/{platform}/uploaded", data={"version": 1})
     home = web.get("/").text
-    assert "<strong>0</strong><span>Siap unggah</span>" in home
-    assert "<strong>1</strong><span>Selesai</span>" in home
-    assert "#4 niki.mp4" in web.get("/videos?group=done").text
+    assert "0 Siap unggah" in _text(home)
+    assert "1 Selesai" in _text(home)
+    assert "#4 niki.mp4" in _text(web.get("/videos?group=done").text)

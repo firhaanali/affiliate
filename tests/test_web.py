@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -9,6 +11,10 @@ from db.models import SourceType, Video, VideoStatus
 from db.session import get_session
 from affiliate.web import auth
 from tests.conftest import PASSWORD
+
+
+def _text(html: str) -> str:
+    return " ".join(re.sub(r"<[^>]+>", " ", html).split())
 
 
 def test_dashboard_is_off_without_password(web_env, monkeypatch):
@@ -57,8 +63,8 @@ def test_home_counts_videos_per_group(web):
             s.add(Video(id=i, drive_file_id=f"d{i}", checksum=f"c{i}", source_type=SourceType.final,
                         sku="SKU-1", file_name=f"SKU-1-{i}.mp4", status=status))
     html = web.get("/").text
-    assert "<strong>2</strong><span>Sedang diproses</span>" in html
-    assert "<strong>1</strong><span>Perlu review</span>" in html
+    assert "2 Sedang diproses" in _text(html)
+    assert "1 Perlu review" in _text(html)
     assert "SKU-1-4.mp4" in html
 
 

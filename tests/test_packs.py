@@ -41,7 +41,7 @@ def env(tmp_path, monkeypatch):
 
 def test_exports_pack_once(env):
     assert packs.export_packs() == 1
-    folder = env["tmp_path"] / "media" / "shopee_ready" / "NIKI-1"
+    folder = env["tmp_path"] / "media" / "shopee_ready" / "1-NIKI-1"
     assert (folder / "v1.mp4").read_bytes() == b"video"
     text = (folder / "v1.txt").read_text()
     assert "Adem seharian" in text and "#dress" in text and "Rp177.000" in text and "https://shopee.example/p" in text
@@ -62,7 +62,7 @@ def test_tiktok_pack_has_sound_hint_and_no_shopee_side_effects(env):
         for r in s.scalars(select(Render).where(Render.platform == Platform.shopee)):
             s.delete(r)
     assert packs.export_packs() == 1
-    text = (env["tmp_path"] / "media" / "tiktok_ready" / "NIKI-1" / "v1.txt").read_text()
+    text = (env["tmp_path"] / "media" / "tiktok_ready" / "1-NIKI-1" / "v1.txt").read_text()
     assert "Siapa mau?" in text and "#fyp" in text and "santai tempo sedang" in text
     assert packs.export_packs() == 0
 
@@ -77,7 +77,7 @@ def test_pack_without_price_shows_name_only(env):
     with get_session() as s:
         s.get(Product, "NIKI-1").price = None
     assert packs.export_packs() == 1
-    text = (env["tmp_path"] / "media" / "shopee_ready" / "NIKI-1" / "v1.txt").read_text()
+    text = (env["tmp_path"] / "media" / "shopee_ready" / "1-NIKI-1" / "v1.txt").read_text()
     assert "Niki Dress" in text and "Rp" not in text and "https://shopee.example/p" in text
 
 
@@ -96,10 +96,10 @@ def test_manual_mode_packs_every_platform_and_completes_video(env, monkeypatch):
     _all_platform_plan(env)
     assert packs.export_packs() == 2
     media = env["tmp_path"] / "media"
-    yt = (media / "youtube_ready" / "NIKI-1" / "v1.txt").read_text()
+    yt = (media / "youtube_ready" / "1-NIKI-1" / "v1.txt").read_text()
     assert yt.startswith("JUDUL:\nReview dress")
     assert "PRODUK YANG DITAUTKAN:\n1. Niki Dress - Rp177.000 (SKU NIKI-1)" in yt
-    shopee = (media / "shopee_ready" / "NIKI-1" / "v1.txt").read_text()
+    shopee = (media / "shopee_ready" / "1-NIKI-1" / "v1.txt").read_text()
     assert "PRODUK DI KERANJANG KUNING:" in shopee and "SARAN GAYA LAGU (pilih di aplikasi):\nceria" in shopee
     with get_session() as s:
         assert s.get(Video, 1).status == VideoStatus.completed
@@ -147,7 +147,7 @@ def test_pack_goes_to_drive_and_large_video_is_sent_as_link(env, monkeypatch):
     messages = []
     monkeypatch.setattr(packs, "send_message", lambda chat_id, text, **kw: messages.append(text))
     assert packs.export_packs() == 1
-    assert uploaded == [("shopee", "NIKI-1", ["v1.mp4", "v1.txt"])]
+    assert uploaded == [("shopee", "1-NIKI-1", ["v1.mp4", "v1.txt"])]
     assert len(messages) == 2
     assert "lebih dari 49 MB" in messages[0] and "https://drive.google.com/drive/folders/abc" in messages[0]
     assert messages[1].startswith("CAPTION (salin semua):")
@@ -180,7 +180,7 @@ def test_pack_lists_every_product_of_the_video(env):
         s.add(Product(sku="SOCK-1", name="Kaos Kaki", price=None, product_url="https://shopee.example/sock"))
         s.get(Video, 1).extra_skus = ["SOCK-1"]
     packs.export_packs()
-    text = (env["tmp_path"] / "media" / "shopee_ready" / "NIKI-1" / "v1.txt").read_text()
+    text = (env["tmp_path"] / "media" / "shopee_ready" / "1-NIKI-1" / "v1.txt").read_text()
     assert ("PRODUK DI KERANJANG KUNING:\n1. Niki Dress - Rp177.000 (SKU NIKI-1)\n   https://shopee.example/p\n"
             "2. Kaos Kaki (SKU SOCK-1)\n   https://shopee.example/sock") in text
     caption = text.split("CAPTION (salin semua):\n")[1].split("\n\nPRODUK")[0]
@@ -197,7 +197,7 @@ def test_cart_platforms_keep_links_out_of_the_caption_but_youtube_has_them(env, 
     packs.export_packs()
 
     def caption(folder):
-        text = (env["tmp_path"] / "media" / folder / "NIKI-1" / "v1.txt").read_text()
+        text = (env["tmp_path"] / "media" / folder / "1-NIKI-1" / "v1.txt").read_text()
         return text.split("CAPTION (salin semua):\n")[1].split("\n\nPRODUK")[0]
 
     assert "#affiliate" in caption("shopee_ready") and "https://" not in caption("shopee_ready")
@@ -214,6 +214,34 @@ def test_cover_is_copied_and_sent_before_the_video(env, monkeypatch):
     monkeypatch.setattr(packs, "send_photo", lambda chat_id, path, caption="": order.append(("photo", Path(path).name)))
     monkeypatch.setattr(packs, "send_video", lambda *a, **k: order.append(("video", Path(a[1]).name)))
     assert packs.export_packs() == 1
-    folder = env["tmp_path"] / "media" / "shopee_ready" / "NIKI-1"
+    folder = env["tmp_path"] / "media" / "shopee_ready" / "1-NIKI-1"
     assert (folder / "v1_cover.jpg").read_bytes() == b"jpeg"
     assert order == [("photo", "v1_cover.jpg"), ("video", "v1.mp4")]
+
+
+def test_two_videos_of_the_same_product_get_their_own_pack_folders(env):
+    with get_session() as s:
+        s.add(Video(id=2, drive_file_id="d2", checksum="c2", source_type=SourceType.final, sku="NIKI-1",
+                    file_name="NIKI-1 lagi.mp4", status=VideoStatus.approved))
+        s.flush()
+        s.add(EditPlan(video_id=2, version=1, llm_provider="t", llm_model="t", plan_json={
+            "platforms": {"shopee": {"caption": "Video kedua"}}}))
+        second = env["tmp_path"] / "second.mp4"
+        second.write_bytes(b"second")
+        s.add(Render(video_id=2, platform=Platform.shopee, plan_version=1, file_path=str(second), duration_s=20.0))
+    assert packs.export_packs() == 2
+    media = env["tmp_path"] / "media" / "shopee_ready"
+    assert (media / "1-NIKI-1" / "v1.mp4").read_bytes() == b"video"
+    assert (media / "2-NIKI-1" / "v1.mp4").read_bytes() == b"second"
+
+
+def test_pack_status_and_waiting_for_upload(env):
+    packs.export_packs()
+    with get_session() as s:
+        video = s.get(Video, 1)
+        status = packs.pack_status(s, video)
+        assert [(p["platform"], p["exported"], p["uploaded"]) for p in status] == [("shopee", True, False)]
+        assert packs.waiting_for_upload(s) == {1}
+    packs.mark_uploaded(1, 1, "shopee", "web")
+    with get_session() as s:
+        assert packs.waiting_for_upload(s) == set()

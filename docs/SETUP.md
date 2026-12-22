@@ -224,7 +224,7 @@ Tahap 1, 2, 3, dan 4 dulu. Tahap 5 (Instagram) dikerjakan paralel karena persetu
 ## Paket unggah manual
 Edit otomatis: LLM memilih bagian terbaik dan membuang take yang salah atau kalimat yang diulang. Jeda diam 0,45 sampai 3 detik dipendekkan jadi 0,3 detik, dan kata pengisi seperti "eee" ikut terbuang. Diam lebih dari 3 detik dibiarkan karena biasanya itu demo produk tanpa bicara. Kalau ada bagian yang masih kurang pas, tolak lewat Telegram dan tulis bagian mana yang dibuang. Subtitle tampil per kata ala CapCut (kata yang sedang diucapkan berwarna kuning); isi `karaoke: false` di bagian `subtitle` pada `config/brand.yaml` untuk kembali ke subtitle per kalimat.
 
-Bawaan `AUTO_PUBLISH=false`: setiap platform (YouTube Shorts, Instagram Reels, TikTok, Shopee Video) mendapat paket untuk diunggah sendiri, supaya kamu bisa memilih lagu tren dan menautkan produk di aplikasi. Setelah video disetujui di Telegram, paket dikirim ke Telegram dan disimpan di `media/<platform>_ready/<SKU>/` berisi `vN.mp4` (sudah diedit, tanpa musik), `vN_cover.jpg` (frame paling tajam dengan teks hook, pakai sebagai cover saat unggah), dan `vN.txt`:
+Bawaan `AUTO_PUBLISH=false`: setiap platform (YouTube Shorts, Instagram Reels, TikTok, Shopee Video) mendapat paket untuk diunggah sendiri, supaya kamu bisa memilih lagu tren dan menautkan produk di aplikasi. Setelah video disetujui di Telegram, paket dikirim ke Telegram dan disimpan di `media/<platform>_ready/<ID>-<SKU>/` (ID = nomor video, supaya video kedua untuk produk yang sama tidak menimpa yang pertama) berisi `vN.mp4` (sudah diedit, tanpa musik), `vN_cover.jpg` (frame paling tajam dengan teks hook, pakai sebagai cover saat unggah), dan `vN.txt`:
 - `JUDUL` (YouTube saja)
 - `CAPTION (salin semua)`: caption, pengungkapan afiliasi, dan hashtag. Link afiliasi hanya ada di caption YouTube dan Instagram; di TikTok dan Shopee produk ditautkan lewat keranjang
 - `SARAN GAYA LAGU`: pilih lagunya di aplikasi
@@ -237,7 +237,7 @@ Menolak video: tekan **❌ Tolak**, lalu balas pesan dari bot dengan alasannya (
 Telegram hanya bisa mengirim video di bawah 49 MB. Supaya semua paket bisa diunduh dari HP, aktifkan salinan ke Google Drive:
 1. Di Google Cloud Console, aktifkan **Google Drive API** di project yang sama dengan OAuth client (`YOUTUBE_CLIENT_ID/SECRET`).
 2. Jalankan `python -m scripts.drive_oauth`, login dengan akun Google tempat paket akan disimpan, lalu salin `DRIVE_REFRESH_TOKEN=...` ke `.env`.
-3. Paket akan muncul di folder **Affiliate siap unggah/<platform>/<SKU>/** di Drive akun itu, dan link foldernya ikut dikirim di Telegram.
+3. Paket akan muncul di folder **Affiliate siap unggah/<platform>/<ID>-<SKU>/** di Drive akun itu, dan link foldernya ikut dikirim di Telegram.
 
 Izinnya `drive.file`: aplikasi hanya bisa melihat file yang ia buat sendiri, tidak bisa membaca isi Drive lainnya. Kalau OAuth client masih berstatus **Testing**, token kedaluwarsa setelah 7 hari. Ubah ke **In production** supaya tetap berlaku.
 

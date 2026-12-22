@@ -45,36 +45,88 @@ def _export_dir(folder: str) -> Path:
     return (media if media.is_absolute() else BASE_DIR / media) / folder
 
 
-def _caption_text(platform: Platform, plan: dict, products: list[Product]) -> str:
+def pack_parts(platform: Platform, plan: dict, products: list[Product]) -> dict:
     section = (plan.get("platforms") or {}).get(platform.value) or {}
     body = section.get("caption") or section.get("description") or ""
     tags = " ".join(section.get("hashtags") or [])
     footer = affiliate_footer([] if platform in CART else products, load_brand().disclosure)
+    return {
+        "title": section.get("title") or "",
+        "caption": "\n\n".join(x for x in (body.strip(), footer, tags) if x),
+        "sound_hint": section.get("sound_hint") or "",
+        "products_label": "PRODUK DI KERANJANG KUNING" if platform in CART else "PRODUK YANG DITAUTKAN",
+        "products": [
+            {"sku": p.sku, "name": p.name, "price": None if p.price is None else format_price(p.price),
+             "url": p.product_url}
+            for p in products
+        ],
+    }
+
+
+def _caption_text(platform: Platform, plan: dict, products: list[Product]) -> str:
+    parts_ = pack_parts(platform, plan, products)
     parts = []
-    if section.get("title"):
-        parts.append(f"JUDUL:\n{section['title']}")
-    parts.append("CAPTION (salin semua):\n" + "\n\n".join(x for x in (body.strip(), footer, tags) if x))
-    if section.get("sound_hint"):
-        parts.append(f"SARAN GAYA LAGU (pilih di aplikasi):\n{section['sound_hint']}")
-    if products:
-        label = "PRODUK DI KERANJANG KUNING" if platform in CART else "PRODUK YANG DITAUTKAN"
+    if parts_["title"]:
+        parts.append(f"JUDUL:\n{parts_['title']}")
+    parts.append("CAPTION (salin semua):\n" + parts_["caption"])
+    if parts_["sound_hint"]:
+        parts.append(f"SARAN GAYA LAGU (pilih di aplikasi):\n{parts_['sound_hint']}")
+    if parts_["products"]:
         lines = []
-        for i, product in enumerate(products, start=1):
-            name = product.name if product.price is None else f"{product.name} - {format_price(product.price)}"
-            lines.append(f"{i}. {name} (SKU {product.sku})")
-            if product.product_url:
-                lines.append(f"   {product.product_url}")
-        parts.append(f"{label}:\n" + "\n".join(lines))
+        for i, product in enumerate(parts_["products"], start=1):
+            name = product["name"] if product["price"] is None else f"{product['name']} - {product['price']}"
+            lines.append(f"{i}. {name} (SKU {product['sku']})")
+            if product["url"]:
+                lines.append(f"   {product['url']}")
+        parts.append(f"{parts_['products_label']}:\n" + "\n".join(lines))
     return "\n\n".join(parts)
+
+
+def pack_folder(platform: Platform, video: Video) -> Path:
+    name = f"{video.id}-{video.sku}" if video.sku else f"video-{video.id}"
+    return _export_dir(PACKS[platform][1]) / name
+
+
+def is_uploaded(session, video_id: int, platform: str, plan_version: int) -> bool:
+    return session.scalar(select(JobEvent.id).where(
+        JobEvent.video_id == video_id, JobEvent.step == UPLOADED,
+        JobEvent.message.like(f"{platform} v{plan_version} %"),
+    )) is not None
+
+
+def pack_status(session, video: Video) -> list[dict]:
+    result = []
+    for platform, (step, _, label) in PACKS.items():
+        if platform not in manual_platforms():
+            continue
+        render = session.scalars(
+            select(Render).where(Render.video_id == video.id, Render.platform == platform)
+            .order_by(Render.plan_version.desc(), Render.id.desc())
+        ).first()
+        if render is None:
+            continue
+        tag = f"v{render.plan_version}"
+        exported = session.scalar(select(JobEvent.id).where(
+            JobEvent.video_id == video.id, JobEvent.step == step, JobEvent.message == tag)) is not None
+        result.append({
+            "platform": platform.value, "label": label, "version": render.plan_version,
+            "folder": pack_folder(platform, video), "tag": tag, "exported": exported,
+            "uploaded": is_uploaded(session, video.id, platform.value, render.plan_version),
+        })
+    return result
+
+
+def waiting_for_upload(session) -> set[int]:
+    videos = session.scalars(
+        select(Video).where(Video.status.in_([VideoStatus.approved, VideoStatus.completed]))
+    ).all()
+    return {v.id for v in videos if any(not p["uploaded"] for p in pack_status(session, v))}
 
 
 def mark_uploaded(video_id: int, plan_version: int, platform: str, by: str) -> bool:
     message = f"{platform} v{plan_version} by {by}"[:200]
     with get_session() as session:
-        if session.scalar(select(JobEvent.id).where(
-            JobEvent.video_id == video_id, JobEvent.step == UPLOADED,
-            JobEvent.message.like(f"{platform} v{plan_version} %"),
-        )):
+        if is_uploaded(session, video_id, platform, plan_version):
             return False
         log_event(session, video_id, UPLOADED, "done", message)
         session.commit()
@@ -110,7 +162,7 @@ def export_packs() -> int:
         ).all()
         for video in videos:
             manual = manual_platforms()
-            for platform, (step, folder_name, label) in PACKS.items():
+            for platform, (step, _, label) in PACKS.items():
                 if platform not in manual:
                     continue
                 render = session.scalars(
@@ -135,7 +187,7 @@ def export_packs() -> int:
                 ) or {}
                 caption = _caption_text(platform, plan, video_products(session, video))
 
-                folder = _export_dir(folder_name) / (video.sku or f"video-{video.id}")
+                folder = pack_folder(platform, video)
                 folder.mkdir(parents=True, exist_ok=True)
                 target = folder / f"{tag}.mp4"
                 text_file = folder / f"{tag}.txt"

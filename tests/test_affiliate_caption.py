@@ -126,7 +126,7 @@ def test_cart_pack_has_disclosure_in_caption_and_link_in_product_list(env, monke
     monkeypatch.setattr(packs, "send_message", lambda *a, **k: None)
     _seed(env, {platform: {"caption": "Enak dipakai", "hashtags": ["#sepatu"]}})
     assert packs.export_packs() == 1
-    text = (env / "media" / folder / PRODUCT.sku / "v1.txt").read_text()
+    text = (env / "media" / folder / f"1-{PRODUCT.sku}" / "v1.txt").read_text()
     assert f"CAPTION (salin semua):\nEnak dipakai\n\n{DISCLOSURE}\n\n#sepatu" in text
     assert f"PRODUK DI KERANJANG KUNING:\n1. Demo Sepatu Kulit - Rp350.000 (SKU {PRODUCT.sku})\n   {LINK}" in text
 

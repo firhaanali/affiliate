@@ -71,3 +71,11 @@ def test_bad_csv_is_reported_and_nothing_changes(web):
 def test_unknown_product_is_404(web):
     assert web.get("/products/NOPE").status_code == 404
     assert web.post("/products/NOPE/delete").status_code == 404
+
+
+def test_sku_with_dot_or_slash_is_rejected_not_truncated(web):
+    for sku in ("SHOE.01", "A/B-1"):
+        response = web.post("/products/new", data=_form(sku=sku))
+        assert response.status_code == 422 and "SKU hanya huruf" in response.text
+    with get_session() as s:
+        assert s.query(Product).count() == 0

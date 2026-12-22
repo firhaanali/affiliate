@@ -1,4 +1,4 @@
-# Panduan Setup Sebar (untuk pemilik)
+# Panduan Setup Affiliate (untuk pemilik)
 
 Kerjakan dari Tahap 1 ke bawah. Centang kotak setiap selesai. Semua nilai rahasia ditulis di file `.env` (bukan di kode, dan tidak masuk git).
 
@@ -139,6 +139,9 @@ Nilai-nilai ini tidak diambil dari layanan mana pun. Buat di terminal, lalu sali
 - [ ] **6.3 `TELEGRAM_WEBHOOK_SECRET`** (mencegah klik tombol dipalsukan)
   Perintah sama dengan 6.2. Jalankan lagi dan gunakan hasil yang **berbeda** dari `STATUS_TOKEN`.
 
+- [ ] **6.4 `DASHBOARD_PASSWORD`** (password dashboard web)
+  Perintah sama dengan 6.2, atau password panjang buatan sendiri. Kosongkan untuk mematikan dashboard.
+
 ---
 
 ## Tahap 7: Aset brand
@@ -175,11 +178,12 @@ Semua file ini ditaruh di folder `assets/` di proyek.
 ## Tahap 8: Data produk dan jam tayang
 
 - [ ] **8.1 Katalog produk**
+  Paling mudah lewat dashboard: menu **Produk** > **Tambah produk**, atau **Impor CSV**. Cara lewat terminal:
   1. Salin `data/products.example.csv` menjadi `data/products.csv`.
   2. Isi SKU, nama, harga (angka rupiah), dan link afiliasi di kolom `product_url`. Nama dan harga di video selalu diambil dari sini. Kosongkan harga kalau harganya sering berubah: video dan caption lalu hanya menampilkan nama produk.
   3. Jalankan: `python -m affiliate.products.sync`
 
-- [ ] **8.2 Nama file video**
+- [ ] **8.2 Nama file video** (hanya untuk video dari Drive; upload lewat dashboard memilih produk dari daftar)
   Nama file di Drive harus `SKU.mp4`, misalnya `DEMO-SHOE-001.mp4` (huruf besar/kecil tidak berpengaruh). Kalau satu video mereview beberapa produk, gabungkan SKU-nya dengan `+`, misalnya `SEPATU-01+KAOSKAKI-02.mp4` (maksimal 5). SKU pertama adalah produk utama yang nama dan harganya tampil di video; semua produk masuk ke caption dan daftar keranjang kuning. Setiap SKU harus ada di katalog, kalau tidak video berhenti dengan error.
 
 - [ ] **8.3 Jam tayang** (hanya kalau `AUTO_PUBLISH=true`)
@@ -220,6 +224,24 @@ Semua file ini ditaruh di folder `assets/` di proyek.
 ## Urutan paling cepat
 
 Tahap 1, 2, 3, dan 4 dulu. Tahap 5 (Instagram) dikerjakan paralel karena persetujuan Meta lama. Tahap 6, 7, dan 8 bisa dikerjakan kapan saja sebelum Tahap 9.
+
+## Dashboard web
+
+Semua pekerjaan harian bisa dilakukan dari browser di laptop yang menjalankan layanan. Telegram tetap mengirim notifikasi dan tombol persetujuan; keduanya memakai data yang sama, jadi keputusan di satu tempat langsung berlaku di tempat lain.
+
+1. Isi `DASHBOARD_PASSWORD` (langkah 6.4), lalu jalankan `scripts/run.sh start` (atau `docker compose up -d`).
+2. Buka `http://localhost:8000` dan masuk dengan password tersebut.
+
+| Menu | Kegunaan |
+| --- | --- |
+| Ringkasan | Jumlah video yang perlu direview, siap diunggah, sedang diproses, gagal, dan selesai |
+| Antrian | Semua video dan statusnya. Video gagal punya tombol **Proses ulang** yang melanjutkan dari langkah yang gagal |
+| Upload | Unggah video mentah (sampai 4 GB) dan pilih produknya dari daftar. Video yang sama tidak diproses dua kali |
+| Produk | Tambah, ubah, hapus produk; impor dan ekspor CSV. Produk yang dipakai video tidak bisa dihapus |
+| Review | Putar hasil render tiap platform, lalu **Setujui** atau **Tolak** dengan catatan untuk AI |
+| Paket unggah | Unduh video dan cover, salin caption sekali klik, salin link produk keranjang, lalu **Tandai sudah diunggah** |
+
+Dashboard hanya mendengarkan `127.0.0.1`, jadi tidak bisa dibuka dari perangkat lain. Kalau perlu dibuka dari HP, gunakan tunnel privat seperti Tailscale; jangan membuka port ke internet.
 
 ## Paket unggah manual
 Edit otomatis: LLM memilih bagian terbaik dan membuang take yang salah atau kalimat yang diulang. Jeda diam 0,45 sampai 3 detik dipendekkan jadi 0,3 detik, dan kata pengisi seperti "eee" ikut terbuang. Diam lebih dari 3 detik dibiarkan karena biasanya itu demo produk tanpa bicara. Kalau ada bagian yang masih kurang pas, tolak lewat Telegram dan tulis bagian mana yang dibuang. Subtitle tampil per kata ala CapCut (kata yang sedang diucapkan berwarna kuning); isi `karaoke: false` di bagian `subtitle` pada `config/brand.yaml` untuk kembali ke subtitle per kalimat.

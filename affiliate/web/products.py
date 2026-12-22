@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from db.models import Product, Video
 from db.session import get_session
-from affiliate.ingest.scan import parse_sku
+from affiliate.ingest.scan import normalize_sku
 from affiliate.products.catalog import video_skus
 from affiliate.products.sync import parse_price, parse_url, sync_products
 from affiliate.web.common import back, page
@@ -31,7 +31,7 @@ def _usage(session) -> dict[str, int]:
 
 def _clean(sku: str, name: str, price: str, product_url: str) -> tuple[dict, dict[str, str]]:
     errors: dict[str, str] = {}
-    data = {"sku": parse_sku(sku), "name": name.strip(), "price": None, "product_url": None}
+    data = {"sku": normalize_sku(sku), "name": name.strip(), "price": None, "product_url": None}
     if data["sku"] is None:
         errors["sku"] = "SKU hanya huruf, angka, - dan _, maksimal 64 karakter."
     if not data["name"]:

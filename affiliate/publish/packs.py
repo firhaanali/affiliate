@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import shutil
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from config.logging_config import get_logger
 from config.settings import BASE_DIR, settings
@@ -117,10 +117,29 @@ def pack_status(session, video: Video) -> list[dict]:
 
 
 def waiting_for_upload(session) -> set[int]:
-    videos = session.scalars(
-        select(Video).where(Video.status.in_([VideoStatus.approved, VideoStatus.completed]))
-    ).all()
-    return {v.id for v in videos if any(not p["uploaded"] for p in pack_status(session, v))}
+    ids = set(session.scalars(
+        select(Video.id).where(Video.status.in_([VideoStatus.approved, VideoStatus.completed]))
+    ))
+    if not ids:
+        return set()
+    manual = {p.value for p in manual_platforms()}
+    latest = {
+        (video_id, platform.value): version
+        for video_id, platform, version in session.execute(
+            select(Render.video_id, Render.platform, func.max(Render.plan_version))
+            .where(Render.video_id.in_(ids)).group_by(Render.video_id, Render.platform)
+        )
+        if platform.value in manual
+    }
+    uploaded = {
+        (video_id, *message.split(" ")[:2])
+        for video_id, message in session.execute(
+            select(JobEvent.video_id, JobEvent.message)
+            .where(JobEvent.video_id.in_(ids), JobEvent.step == UPLOADED)
+        )
+    }
+    return {video_id for (video_id, platform), version in latest.items()
+            if (video_id, platform, f"v{version}") not in uploaded}
 
 
 def mark_uploaded(video_id: int, plan_version: int, platform: str, by: str) -> bool:
@@ -173,7 +192,10 @@ def export_packs() -> int:
                 if render is None:
                     continue
                 tag = f"v{render.plan_version}"
-                if session.scalar(
+                claimed = session.scalar(
+                    select(Video.id).where(Video.id == video.id).with_for_update(skip_locked=True)
+                )
+                if claimed is None or session.scalar(
                     select(JobEvent.id).where(
                         JobEvent.video_id == video.id, JobEvent.step == step, JobEvent.message == tag
                     )

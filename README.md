@@ -18,3 +18,7 @@ scripts/run.sh start
 ```
 
 Keep `DRY_RUN=true` until a real-account test is planned. Health check: `GET http://localhost:8000/health`.
+
+## Dashboard
+
+Set `DASHBOARD_PASSWORD` in `.env` and open `http://localhost:8000`. From the browser you can upload raw videos and pick their products, manage the product catalog (with CSV import and export), follow the queue and retry failed steps, review renders and approve or reject them with a note, and work through the upload packs: download the video and cover, copy the caption, copy the cart links, and mark each platform as uploaded. Telegram keeps sending notifications and approval buttons; both use the same decisions. The API binds to `127.0.0.1` only.

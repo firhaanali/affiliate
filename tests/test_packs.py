@@ -245,3 +245,16 @@ def test_pack_status_and_waiting_for_upload(env):
     packs.mark_uploaded(1, 1, "shopee", "web")
     with get_session() as s:
         assert packs.waiting_for_upload(s) == set()
+
+
+def test_waiting_for_upload_uses_latest_version_per_platform(env):
+    with get_session() as s:
+        s.add(EditPlan(video_id=1, version=2, llm_provider="t", llm_model="t", plan_json={}))
+        s.add(Render(video_id=1, platform=Platform.shopee, plan_version=2,
+                     file_path=str(env["tmp_path"] / "shopee.mp4"), duration_s=20.0))
+    packs.mark_uploaded(1, 1, "shopee", "web")
+    with get_session() as s:
+        assert packs.waiting_for_upload(s) == {1}
+    packs.mark_uploaded(1, 2, "shopee", "web")
+    with get_session() as s:
+        assert packs.waiting_for_upload(s) == set()

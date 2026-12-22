@@ -28,6 +28,11 @@ def parse_skus(file_name: str) -> list[str] | None:
     return skus
 
 
+def normalize_sku(raw: str) -> str | None:
+    sku = (raw or "").strip().upper()
+    return sku if SKU_PATTERN.match(sku) else None
+
+
 def parse_sku(file_name: str) -> str | None:
     stem = Path(file_name).stem.strip().upper()
     if not SKU_PATTERN.match(stem):

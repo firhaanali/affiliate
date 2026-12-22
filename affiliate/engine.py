@@ -117,7 +117,7 @@ def sweep_stuck() -> int:
 RETRY_FROM = {
     "analyze": VideoStatus.discovered,
     "plan": VideoStatus.analyzed,
-    "replan": VideoStatus.analyzed,
+    "replan": VideoStatus.rejected,
     "render": VideoStatus.planned,
     "rerender": VideoStatus.planned,
     "qc": VideoStatus.rendered,

@@ -1,6 +1,6 @@
 # Rencana Dashboard Web
 
-Status: disetujui, dikerjakan bertahap · 2026-12-23
+Status: tahap 0–7 selesai · 2026-12-23
 
 ## Tujuan
 
@@ -33,6 +33,17 @@ Setiap tahap: kode + tes, `ruff` dan `pytest` hijau, commit terpisah, push, cek 
 | 5. Review | Putar render per platform, baca rencana edit dan caption; Setujui / Tolak dengan alasan | Hasil sama dengan tombol Telegram; versi kedaluwarsa ditolak |
 | 6. Paket unggah | Per video dan platform: unduh video & cover, salin caption sekali klik, daftar produk keranjang + link, tombol "Sudah diunggah" | Status `completed` saat semua platform ditandai |
 | 7. Penutup | README/SETUP diperbarui, uji manual di browser (Playwright), review kode menyeluruh | Semua halaman dicek di layar lebar dan HP |
+
+## Perbaikan logika yang ditemukan selama pengerjaan
+
+| Prioritas | Masalah | Perbaikan |
+| --- | --- | --- |
+| High | Folder paket dinamai SKU saja, padahal versi rencana edit selalu mulai dari v1 per video. Video kedua untuk produk yang sama menimpa `v1.mp4` milik video pertama | Folder paket menjadi `<ID>-<SKU>` |
+| High | Caption TikTok/Shopee berisi link produk, padahal produk ditautkan lewat keranjang dan link di caption tidak bisa diklik | Link hanya di caption YouTube/Instagram; TikTok/Shopee tetap mendapat hashtag pengungkapan |
+| Medium | Status "Selesai" berarti paket sudah dibuat, bukan sudah diunggah, sehingga video yang belum diunggah terlihat selesai | Dashboard menghitung "Siap unggah" dari platform yang belum ditandai diunggah |
+| Medium | Setelah disetujui, paket baru dibuat oleh jadwal 5 menit | Ekspor paket langsung dijalankan setelah persetujuan (Telegram maupun web); jadwal tetap sebagai cadangan |
+| Medium | Port API di Docker terbuka ke semua jaringan | Diikat ke `127.0.0.1` |
+| Low | Link produk di CSV tidak divalidasi | Hanya `http(s)://`, maksimal 500 karakter; nama produk maksimal 200 karakter |
 
 ## Di luar cakupan
 

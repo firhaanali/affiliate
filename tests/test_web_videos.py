@@ -137,3 +137,13 @@ def test_store_upload_cleans_part_file_when_size_limit_hit(web_env, monkeypatch)
     with pytest.raises(local.UploadRejected):
         local.store_upload(io.BytesIO(b"12345"), "a.mp4", ["NIKI-1"])
     assert not list((web_env / "media" / "incoming").glob("*"))
+
+
+def test_failed_replan_retries_the_replan_so_the_note_is_kept(web, queued):
+    _video(VideoStatus.failed)
+    with get_session() as s:
+        s.add(JobEvent(video_id=7, step="replan", status="failed", message="LLM timeout"))
+    web.post("/videos/7/retry")
+    with get_session() as s:
+        assert s.get(Video, 7).status == VideoStatus.rejected
+    assert queued == [(7, VideoStatus.rejected)]

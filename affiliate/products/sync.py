@@ -9,7 +9,7 @@ from config.logging_config import get_logger
 from config.settings import BASE_DIR, settings
 from db.models import Product
 from db.session import get_session
-from affiliate.ingest.scan import parse_sku
+from affiliate.ingest.scan import normalize_sku
 
 log = get_logger(__name__)
 
@@ -66,7 +66,7 @@ def sync_products(path: Path | str | None = None) -> dict[str, int]:
                 continue
 
             raw_sku = row.get("sku") or ""
-            sku = parse_sku(raw_sku)
+            sku = normalize_sku(raw_sku)
             if sku is None:
                 log.warning("Row %d: skipped invalid SKU %r", reader.line_num, raw_sku)
                 skipped += 1

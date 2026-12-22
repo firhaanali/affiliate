@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
+
 from app import app
 from config.settings import settings
 from db.models import SourceType, Video, VideoStatus
 from db.session import get_session
 from affiliate.web import auth
 from tests.conftest import PASSWORD
+
 
 def test_dashboard_is_off_without_password(web_env, monkeypatch):
     monkeypatch.setattr(settings, "dashboard_password", "")
@@ -65,3 +68,24 @@ def test_home_empty_state_points_to_upload(web):
 
 def test_static_files_are_served(web_env):
     assert TestClient(app).get("/static/app.css").status_code == 200
+
+
+@pytest.mark.parametrize("path", ["/videos", "/videos/1", "/upload", "/products", "/products/export.csv",
+                                  "/renders/1/video", "/renders/1/cover", "/videos/1/review",
+                                  "/videos/1/packs", "/videos/1/packs/tiktok/video"])
+def test_every_page_and_file_needs_login(web_env, path):
+    response = TestClient(app, follow_redirects=False).get(path)
+    assert response.status_code == 303 and response.headers["location"] == "/login"
+
+
+@pytest.mark.parametrize("path", ["/upload", "/products/new", "/videos/1/retry", "/videos/1/review",
+                                  "/videos/1/packs/tiktok/uploaded", "/products/X/delete"])
+def test_every_action_needs_login(web_env, path):
+    response = TestClient(app, follow_redirects=False).post(path)
+    assert response.status_code == 303 and response.headers["location"] == "/login"
+
+
+def test_user_text_is_escaped(web):
+    web.post("/products/new", data={"sku": "X-1", "name": "<script>alert(1)</script>", "price": ""})
+    html = web.get("/products").text
+    assert "<script>alert(1)</script>" not in html and "&lt;script&gt;" in html

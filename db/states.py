@@ -18,7 +18,7 @@ TRANSITIONS: dict[VideoStatus, frozenset[VideoStatus]] = {
     S.approved: frozenset({S.completed, S.failed}),
     S.completed: frozenset(),
     S.closed: frozenset(),
-    S.failed: frozenset({S.discovered, S.analyzed, S.planned, S.rendered}),
+    S.failed: frozenset({S.discovered, S.analyzed, S.planned, S.rendered, S.rejected}),
 }
 
 

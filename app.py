@@ -4,14 +4,19 @@ import hmac
 from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException
+from fastapi.staticfiles import StaticFiles
 
 from config.settings import settings
 from db.models import PostStatus
 from affiliate.approval.telegram import router as telegram_router
 from affiliate.status import get_posts, get_summary, get_video_detail, get_videos
+from affiliate.web import routes as web
 
 app = FastAPI(title="Affiliate")
 app.include_router(telegram_router)
+app.include_router(web.public)
+app.include_router(web.router)
+app.mount("/static", StaticFiles(directory=web.HERE / "static"), name="static")
 
 
 def verify_status_token(authorization: str = Header(default="")) -> None:

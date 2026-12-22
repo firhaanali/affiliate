@@ -9,6 +9,7 @@ procs() {
   echo "worker|$CELERY -A affiliate.celery_app worker -Q heavy,light,celery --loglevel=info --concurrency=2"
   echo "beat|$CELERY -A affiliate.celery_app beat --loglevel=info --schedule .run/celerybeat-schedule"
   echo "poll|$PY -m scripts.telegram_poll"
+  echo "web|$PY -m uvicorn app:app --host 127.0.0.1 --port 8000"
 }
 
 alive() { [ -f ".run/$1.pid" ] && kill -0 "$(cat ".run/$1.pid")" 2>/dev/null; }

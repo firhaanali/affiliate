@@ -226,7 +226,7 @@ Edit otomatis: LLM memilih bagian terbaik dan membuang take yang salah atau kali
 
 Bawaan `AUTO_PUBLISH=false`: setiap platform (YouTube Shorts, Instagram Reels, TikTok, Shopee Video) mendapat paket untuk diunggah sendiri, supaya kamu bisa memilih lagu tren dan menautkan produk di aplikasi. Setelah video disetujui di Telegram, paket dikirim ke Telegram dan disimpan di `media/<platform>_ready/<SKU>/` berisi `vN.mp4` (sudah diedit, tanpa musik), `vN_cover.jpg` (frame paling tajam dengan teks hook, pakai sebagai cover saat unggah), dan `vN.txt`:
 - `JUDUL` (YouTube saja)
-- `CAPTION (salin semua)`: caption, pengungkapan afiliasi, link afiliasi, dan hashtag
+- `CAPTION (salin semua)`: caption, pengungkapan afiliasi, dan hashtag. Link afiliasi hanya ada di caption YouTube dan Instagram; di TikTok dan Shopee produk ditautkan lewat keranjang
 - `SARAN GAYA LAGU`: pilih lagunya di aplikasi
 - `PRODUK DI KERANJANG KUNING` (TikTok, Shopee) atau `PRODUK YANG DITAUTKAN` (YouTube, Instagram): nama, harga, SKU, dan link produk
 

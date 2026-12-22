@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Ringkasan{% endblock %}
+{% block content %}
+<h1>Ringkasan</h1>
+<ul class="tally">
+  {% for g in groups %}
+  <li class="tally-{{ g.key }}{% if g.count %} has{% endif %}">
+    <a href="/videos?group={{ g.key }}"><strong>{{ g.count }}</strong><span>{{ g.label }}</span></a>
+  </li>
+  {% endfor %}
+</ul>
+
+<h2>Video terbaru</h2>
+{% if recent %}
+<table class="list">
+  <thead><tr><th>Video</th><th>Produk</th><th>Status</th><th>Diperbarui</th></tr></thead>
+  <tbody>
+  {% for v in recent %}
+    <tr>
+      <td><a href="/videos/{{ v.id }}">#{{ v.id }} {{ v.file_name }}</a></td>
+      <td>{{ v.sku or "-" }}</td>
+      <td><span class="status s-{{ v.status }}">{{ STATUS_LABELS.get(v.status, v.status) }}</span></td>
+      <td class="muted">{{ v.updated_at | local }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Belum ada video. <a href="/upload">Upload video review pertama</a>.</p>
+{% endif %}
+{% endblock %}

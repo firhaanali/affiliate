@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Affiliate{% endblock %} · Affiliate</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+{% if not bare %}
+<header class="bar">
+  <a class="brand" href="/"><span class="cart" aria-hidden="true"></span>Affiliate</a>
+  <nav>
+    {% set nav = [("/", "Ringkasan"), ("/videos", "Antrian"), ("/upload", "Upload"), ("/products", "Produk")] %}
+    {% for href, label in nav %}
+      <a href="{{ href }}" {% if request.url.path == href or (href != "/" and request.url.path.startswith(href)) %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <form method="post" action="/logout"><button class="link">Keluar</button></form>
+</header>
+{% endif %}
+<main class="{% if bare %}narrow{% endif %}">
+  {% if message %}<p class="flash" role="status">{{ message }}</p>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

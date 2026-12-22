@@ -1,0 +1,151 @@
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import io
+from pathlib import Path
+import tempfile
+
+from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
+from fastapi.responses import Response
+from sqlalchemy import select
+
+from db.models import Product, Video
+from db.session import get_session
+from affiliate.ingest.scan import parse_sku
+from affiliate.products.catalog import video_skus
+from affiliate.products.sync import parse_price, parse_url, sync_products
+from affiliate.web.common import back, page
+
+router = APIRouter(prefix="/products")
+MAX_CSV_BYTES = 2 * 1024 * 1024
+
+
+def _usage(session) -> dict[str, int]:
+    usage: dict[str, int] = {}
+    for video in session.scalars(select(Video)):
+        for sku in video_skus(video):
+            usage[sku] = usage.get(sku, 0) + 1
+    return usage
+
+
+def _clean(sku: str, name: str, price: str, product_url: str) -> tuple[dict, dict[str, str]]:
+    errors: dict[str, str] = {}
+    data = {"sku": parse_sku(sku), "name": name.strip(), "price": None, "product_url": None}
+    if data["sku"] is None:
+        errors["sku"] = "SKU hanya huruf, angka, - dan _, maksimal 64 karakter."
+    if not data["name"]:
+        errors["name"] = "Nama produk wajib diisi."
+    elif len(data["name"]) > 200:
+        errors["name"] = "Nama produk maksimal 200 karakter."
+    try:
+        data["price"] = parse_price(price, 0)
+    except ValueError:
+        errors["price"] = "Harga berupa angka rupiah, misalnya 177000 atau Rp177.000."
+    try:
+        data["product_url"] = parse_url(product_url, 0)
+    except ValueError:
+        errors["product_url"] = "Link harus diawali https://."
+    return data, errors
+
+
+def _form(request: Request, product: dict | None, errors: dict | None = None, *, is_new: bool, status_code=200):
+    return page(request, "product_form.html", status_code=status_code,
+                product=product or {}, errors=errors or {}, is_new=is_new)
+
+
+@router.get("")
+def list_products(request: Request):
+    with get_session() as s:
+        items = s.scalars(select(Product).order_by(Product.name)).all()
+        usage = _usage(s)
+    return page(request, "products.html", products=items, usage=usage, import_error=None)
+
+
+@router.get("/new")
+def new_product(request: Request):
+    return _form(request, None, is_new=True)
+
+
+@router.post("/new")
+def create_product(request: Request, sku: str = Form(""), name: str = Form(""),
+                   price: str = Form(""), product_url: str = Form("")):
+    data, errors = _clean(sku, name, price, product_url)
+    with get_session() as s:
+        if not errors and s.get(Product, data["sku"]) is not None:
+            errors["sku"] = "SKU ini sudah ada."
+        if errors:
+            return _form(request, {"sku": sku, "name": name, "price": price, "product_url": product_url},
+                         errors, is_new=True, status_code=422)
+        s.add(Product(**data))
+    return back("/products", "product_saved")
+
+
+@router.get("/export.csv")
+def export_products():
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["sku", "name", "price", "product_url"])
+    with get_session() as s:
+        for p in s.scalars(select(Product).order_by(Product.sku)):
+            writer.writerow([p.sku, p.name, "" if p.price is None else int(p.price), p.product_url or ""])
+    return Response(out.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="products.csv"'})
+
+
+@router.post("/import")
+async def import_products(request: Request, file: UploadFile):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "products.csv"
+        content = await file.read(MAX_CSV_BYTES + 1)
+        path.write_bytes(content)
+        try:
+            if len(content) > MAX_CSV_BYTES:
+                raise ValueError("file lebih dari 2 MB")
+            sync_products(path)
+        except (ValueError, UnicodeDecodeError) as exc:
+            with get_session() as s:
+                items = s.scalars(select(Product).order_by(Product.name)).all()
+                usage = _usage(s)
+            return page(request, "products.html", status_code=422, products=items, usage=usage,
+                        import_error=f"CSV tidak diimpor: {exc}")
+    return back("/products", "products_imported")
+
+
+@router.get("/{sku}")
+def edit_product(request: Request, sku: str):
+    with get_session() as s:
+        product = s.get(Product, sku)
+        if product is None:
+            raise HTTPException(status_code=404)
+        data = {"sku": product.sku, "name": product.name, "product_url": product.product_url,
+                "price": "" if product.price is None else int(product.price)}
+    return _form(request, data, is_new=False)
+
+
+@router.post("/{sku}")
+def update_product(request: Request, sku: str, name: str = Form(""),
+                   price: str = Form(""), product_url: str = Form("")):
+    data, errors = _clean(sku, name, price, product_url)
+    with get_session() as s:
+        product = s.get(Product, sku)
+        if product is None:
+            raise HTTPException(status_code=404)
+        if errors:
+            return _form(request, {"sku": sku, "name": name, "price": price, "product_url": product_url},
+                         errors, is_new=False, status_code=422)
+        product.name, product.price, product.product_url = data["name"], data["price"], data["product_url"]
+        product.synced_at = dt.datetime.now(dt.timezone.utc)
+    return back("/products", "product_saved")
+
+
+@router.post("/{sku}/delete")
+def delete_product(sku: str):
+    with get_session() as s:
+        product = s.get(Product, sku)
+        if product is None:
+            raise HTTPException(status_code=404)
+        if _usage(s).get(sku):
+            return back("/products", "product_in_use")
+        s.delete(product)
+    return back("/products", "product_deleted")

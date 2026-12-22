@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+import datetime as dt
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from fastapi import Request
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
+
+from config.settings import settings
+from affiliate.planner.schema import format_price
+
+HERE = Path(__file__).parent
+templates = Jinja2Templates(directory=HERE / "templates")
+
+STATUS_LABELS = {
+    "discovered": "Baru masuk",
+    "analyzed": "Transkrip selesai",
+    "planned": "Rencana edit selesai",
+    "rendered": "Render selesai",
+    "qc_failed": "Gagal QC, dirender ulang",
+    "awaiting_approval": "Perlu review",
+    "approved": "Siap unggah",
+    "rejected": "Ditolak, dibuat ulang",
+    "completed": "Selesai",
+    "closed": "Ditutup",
+    "failed": "Gagal",
+}
+MESSAGES = {
+    "logged_out": "Anda sudah keluar.",
+    "product_saved": "Produk disimpan.",
+    "product_deleted": "Produk dihapus.",
+    "product_in_use": "Produk ini dipakai video, jadi tidak bisa dihapus.",
+    "products_imported": "CSV diimpor.",
+}
+
+
+def local_time(value: str | dt.datetime | None) -> str:
+    if not value:
+        return ""
+    moment = dt.datetime.fromisoformat(value) if isinstance(value, str) else value
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=dt.timezone.utc)
+    return moment.astimezone(ZoneInfo(settings.timezone)).strftime("%d/%m %H:%M")
+
+
+def rupiah(value) -> str:
+    return "-" if value is None else format_price(value)
+
+
+templates.env.globals["STATUS_LABELS"] = STATUS_LABELS
+templates.env.filters["local"] = local_time
+templates.env.filters["rupiah"] = rupiah
+
+
+def page(request: Request, name: str, status_code: int = 200, **context):
+    context.setdefault("message", MESSAGES.get(request.query_params.get("m", "")))
+    return templates.TemplateResponse(request, name, context, status_code=status_code)
+
+
+def back(url: str, message: str) -> RedirectResponse:
+    return RedirectResponse(f"{url}?m={message}", status_code=303)

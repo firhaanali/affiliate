@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+from db.models import Product, SourceType, Video, VideoStatus
+from db.session import get_session
+
+
+def _form(**kw):
+    return {"sku": "niki-1", "name": "Niki Dress", "price": "Rp177.000", "product_url": "https://s.example/p", **kw}
+
+
+def test_create_list_and_edit_product(web):
+    response = web.post("/products/new", data=_form())
+    assert response.headers["location"] == "/products?m=product_saved"
+    with get_session() as s:
+        product = s.get(Product, "NIKI-1")
+        assert (product.name, int(product.price), product.product_url) == ("Niki Dress", 177000, "https://s.example/p")
+    html = web.get("/products").text
+    assert "Niki Dress" in html and "Rp177.000" in html
+
+    web.post("/products/NIKI-1", data={"name": "Niki Dress Baru", "price": "", "product_url": ""})
+    with get_session() as s:
+        product = s.get(Product, "NIKI-1")
+        assert (product.name, product.price, product.product_url) == ("Niki Dress Baru", None, None)
+
+
+def test_invalid_product_shows_errors_and_keeps_input(web):
+    response = web.post("/products/new", data=_form(sku="bad sku!", price="murah", product_url="javascript:alert(1)"))
+    assert response.status_code == 422
+    assert "SKU hanya huruf" in response.text and "Harga berupa angka" in response.text
+    assert "Link harus diawali" in response.text and 'value="murah"' in response.text
+    with get_session() as s:
+        assert s.query(Product).count() == 0
+
+
+def test_duplicate_sku_is_rejected(web):
+    web.post("/products/new", data=_form())
+    response = web.post("/products/new", data=_form(name="Lain"))
+    assert response.status_code == 422 and "SKU ini sudah ada" in response.text
+
+
+def test_product_used_by_a_video_cannot_be_deleted(web):
+    web.post("/products/new", data=_form())
+    web.post("/products/new", data=_form(sku="SOCK-1", name="Kaos Kaki"))
+    with get_session() as s:
+        s.add(Video(id=1, drive_file_id="d", checksum="c", source_type=SourceType.final, sku="SOCK-9",
+                    extra_skus=["NIKI-1"], file_name="x.mp4", status=VideoStatus.completed))
+    assert web.post("/products/NIKI-1/delete").headers["location"] == "/products?m=product_in_use"
+    assert web.post("/products/SOCK-1/delete").headers["location"] == "/products?m=product_deleted"
+    with get_session() as s:
+        assert s.get(Product, "NIKI-1") is not None and s.get(Product, "SOCK-1") is None
+
+
+def test_import_and_export_csv(web):
+    csv_in = "sku,name,price,product_url\nNIKI-1,Niki Dress,177000,https://s.example/p\nSOCK-1,Kaos Kaki,,\n"
+    response = web.post("/products/import", files={"file": ("p.csv", csv_in, "text/csv")})
+    assert response.headers["location"] == "/products?m=products_imported"
+    out = web.get("/products/export.csv")
+    assert out.headers["content-type"].startswith("text/csv")
+    assert out.text.splitlines() == [
+        "sku,name,price,product_url", "NIKI-1,Niki Dress,177000,https://s.example/p", "SOCK-1,Kaos Kaki,,"]
+
+
+def test_bad_csv_is_reported_and_nothing_changes(web):
+    bad = "sku,name,price,product_url\nNIKI-1,Niki Dress,177000,ftp://nope\n"
+    response = web.post("/products/import", files={"file": ("p.csv", bad, "text/csv")})
+    assert response.status_code == 422 and "CSV tidak diimpor" in response.text
+    with get_session() as s:
+        assert s.query(Product).count() == 0
+
+
+def test_unknown_product_is_404(web):
+    assert web.get("/products/NOPE").status_code == 404
+    assert web.post("/products/NOPE/delete").status_code == 404

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ "Tambah produk" if is_new else product.name }}{% endblock %}
+{% block content %}
+<p><a href="/products">Kembali ke daftar produk</a></p>
+<h1>{{ "Tambah produk" if is_new else "Ubah produk" }}</h1>
+<form method="post" action="{{ '/products/new' if is_new else '/products/' ~ product.sku }}" class="stack form">
+  <label for="sku">SKU</label>
+  {% if is_new %}
+  <input id="sku" name="sku" value="{{ product.sku or '' }}" required maxlength="64" autocapitalize="characters">
+  <small class="muted">Kode unik produk, misalnya NIKI-DRESS-01.</small>
+  {% else %}
+  <input id="sku" value="{{ product.sku }}" disabled>
+  {% endif %}
+  {% if errors.sku %}<p class="error">{{ errors.sku }}</p>{% endif %}
+
+  <label for="name">Nama produk</label>
+  <input id="name" name="name" value="{{ product.name or '' }}" required maxlength="200">
+  {% if errors.name %}<p class="error">{{ errors.name }}</p>{% endif %}
+
+  <label for="price">Harga (opsional)</label>
+  <input id="price" name="price" value="{{ product.price if product.price is not none else '' }}" inputmode="numeric" placeholder="177000">
+  <small class="muted">Kosongkan kalau harga sering berubah; video hanya menampilkan nama produk.</small>
+  {% if errors.price %}<p class="error">{{ errors.price }}</p>{% endif %}
+
+  <label for="product_url">Link affiliate</label>
+  <input id="product_url" name="product_url" type="url" value="{{ product.product_url or '' }}" placeholder="https://">
+  {% if errors.product_url %}<p class="error">{{ errors.product_url }}</p>{% endif %}
+
+  <div class="row"><button class="primary">Simpan produk</button><a class="button" href="/products">Batal</a></div>
+</form>
+{% endblock %}

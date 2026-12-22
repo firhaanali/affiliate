@@ -29,6 +29,15 @@ def parse_price(raw_price: str, row_idx: int) -> int | None:
     return val
 
 
+def parse_url(raw_url: str, row_idx: int) -> str | None:
+    url = (raw_url or "").strip()
+    if not url:
+        return None
+    if not url.startswith(("https://", "http://")) or len(url) > 500:
+        raise ValueError(f"Row {row_idx}: invalid product_url {raw_url!r}")
+    return url
+
+
 def sync_products(path: Path | str | None = None) -> dict[str, int]:
     if path is not None:
         csv_path = Path(path)
@@ -68,7 +77,9 @@ def sync_products(path: Path | str | None = None) -> dict[str, int]:
             name = (row.get("name") or "").strip()
             if not name:
                 raise ValueError(f"Row {reader.line_num}: name is empty")
-            url = (row.get("product_url") or "").strip() or None
+            if len(name) > 200:
+                raise ValueError(f"Row {reader.line_num}: name is longer than 200 characters")
+            url = parse_url(row.get("product_url") or "", reader.line_num)
 
             parsed_rows[sku] = {
                 "name": name,

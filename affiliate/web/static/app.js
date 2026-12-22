@@ -14,3 +14,8 @@ if (refresh) {
     if (!document.hidden) location.reload();
   }, Number(refresh.dataset.refresh) * 1000);
 }
+
+document.addEventListener("submit", (event) => {
+  const question = event.target.dataset.confirm;
+  if (question && !confirm(question)) event.preventDefault();
+});

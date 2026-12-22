@@ -117,3 +117,12 @@ label { font-weight: 600; font-size: 0.95rem; }
   .list .num { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.head h1 { margin: 0; }
+.row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.row input[type="file"] { width: auto; flex: 1; min-width: 200px; }
+.form { max-width: 560px; }
+.form label { margin-top: 0.6rem; }
+.clip { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+small { font-size: 0.85rem; }

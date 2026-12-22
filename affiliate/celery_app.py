@@ -30,6 +30,8 @@ def beat_schedule(auto_publish: bool) -> dict:
         "export-packs": {"task": "affiliate.export_packs", "schedule": 300.0},
         "weekly-report": {"task": "affiliate.weekly_report", "schedule": crontab(hour=8, minute=0, day_of_week="mon")},
     }
+    if settings.catalog_api_url.strip():
+        schedule["sync-catalog"] = {"task": "affiliate.sync_catalog", "schedule": crontab(hour=5, minute=30)}
     return {**schedule, **AUTO_PUBLISH_TASKS} if auto_publish else schedule
 
 
@@ -147,6 +149,13 @@ def send_alerts() -> int:
 @celery_app.task(name="affiliate.export_packs")
 def export_packs() -> int:
     from affiliate.publish.packs import export_packs as run
+
+    return run()
+
+
+@celery_app.task(name="affiliate.sync_catalog", autoretry_for=(Exception,), retry_backoff=60, max_retries=3)
+def sync_catalog() -> dict:
+    from affiliate.products.dbusana import sync_catalog as run
 
     return run()
 

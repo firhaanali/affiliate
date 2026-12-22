@@ -3,6 +3,31 @@
 {% block content %}
 <h1>Ringkasan</h1>
 
+<section class="panel picks-today">
+  <div class="picks-head">
+    <h2>Video yang dibuat hari ini</h2>
+    {% if picks %}<p>Dipilih dari penjualan, stok, dan diskon D'Busana</p>{% endif %}
+  </div>
+  {% if picks %}
+  <ol class="pick-list">
+    {% for p in picks %}
+    <li class="pick-card">
+      {% if p.image_url %}<img src="{{ p.image_url }}" alt="" referrerpolicy="no-referrer">{% else %}<span class="ph"></span>{% endif %}
+      <div class="pick-body">
+        <h3><span class="rank">{{ loop.index }}</span>{{ p.name }}</h3>
+        <ul class="reasons">{% for r in p.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+        <a class="button primary" href="/upload?sku={{ p.sku }}">Upload video ini</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% elif catalog_on %}
+  <p class="none muted">Belum ada rekomendasi. <a href="/products">Sinkronkan produk D'Busana</a> dulu, atau semua produk yang stoknya cukup sudah dibuat video dalam 14 hari terakhir</p>
+  {% else %}
+  <p class="none muted">Isi <code>CATALOG_API_URL</code> di <code>.env</code> supaya rekomendasi harian muncul</p>
+  {% endif %}
+</section>
+
 <div class="overview">
   {% for key, href, empty in [("review", "review", "Tidak ada video yang menunggu review"), ("ready", "packs", "Belum ada paket yang menunggu diunggah")] %}
   {% set g = groups[key] %}

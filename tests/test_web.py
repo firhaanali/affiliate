@@ -78,14 +78,15 @@ def test_static_files_are_served(web_env):
 
 @pytest.mark.parametrize("path", ["/videos", "/videos/1", "/upload", "/products", "/products/export.csv",
                                   "/renders/1/video", "/renders/1/cover", "/videos/1/review",
-                                  "/videos/1/packs", "/videos/1/packs/tiktok/video"])
+                                  "/videos/1/packs", "/videos/1/packs/tiktok/video", "/videos/1/cover"])
 def test_every_page_and_file_needs_login(web_env, path):
     response = TestClient(app, follow_redirects=False).get(path)
     assert response.status_code == 303 and response.headers["location"] == "/login"
 
 
 @pytest.mark.parametrize("path", ["/upload", "/products/new", "/videos/1/retry", "/videos/1/review",
-                                  "/videos/1/packs/tiktok/uploaded", "/products/X/delete"])
+                                  "/videos/1/packs/tiktok/uploaded", "/products/X/delete",
+                                  "/products/sync"])
 def test_every_action_needs_login(web_env, path):
     response = TestClient(app, follow_redirects=False).post(path)
     assert response.status_code == 303 and response.headers["location"] == "/login"

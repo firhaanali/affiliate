@@ -13,7 +13,7 @@
   <label for="main_sku">Produk utama</label>
   <select id="main_sku" name="main_sku" required>
     <option value="">Pilih produk</option>
-    {% for p in products %}<option value="{{ p.sku }}">{{ p.name }} ({{ p.sku }})</option>{% endfor %}
+    {% for p in products %}<option value="{{ p.sku }}" {% if p.sku == chosen %}selected{% endif %}>{{ p.name }} ({{ p.sku }})</option>{% endfor %}
   </select>
 
   {% if products|length > 1 %}

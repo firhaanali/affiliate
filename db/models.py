@@ -187,6 +187,15 @@ class Product(Base):
     price: Mapped[float | None] = mapped_column(Numeric(12, 0))
     product_url: Mapped[str | None] = mapped_column(String(500))
     synced_at: Mapped[dt.datetime] = _ts()
+    catalog_slug: Mapped[str | None] = mapped_column(String(200), unique=True, index=True)
+    full_name: Mapped[str | None] = mapped_column(String(300))
+    price_now: Mapped[float | None] = mapped_column(Numeric(12, 0))
+    discount_pct: Mapped[int | None] = mapped_column(Integer)
+    stock: Mapped[int | None] = mapped_column(Integer)
+    sold_90d: Mapped[int | None] = mapped_column(Integer)
+    links: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
+    image_url: Mapped[str | None] = mapped_column(String(500))
+    listed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Asset(Base):

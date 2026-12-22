@@ -8,6 +8,8 @@ from sqlalchemy import select
 
 from db.models import Video, VideoStatus
 from db.session import get_session
+from affiliate.products import dbusana
+from affiliate.products.recommend import daily_picks
 from affiliate.publish.packs import waiting_for_upload
 from affiliate.status import get_summary, get_videos
 from affiliate.web import auth, packs, products, review, videos
@@ -59,6 +61,8 @@ def home(request: Request):
                               .order_by(Video.updated_at.desc()).limit(STRIP)).all()
         covers = review.cover_files(s, [v.id for v in [*to_review, *to_upload]])
         strips = {"review": _strip(s, to_review, covers), "ready": _strip(s, to_upload, covers)}
+        picks = [{"sku": x["product"].sku, "name": x["product"].name, "image_url": x["product"].image_url,
+                  "price_now": x["product"].price_now, "reasons": x["reasons"]} for x in daily_picks(s)]
     groups = {}
     for key, (label, statuses) in videos.GROUPS.items():
         count = sum(counts.get(x, 0) for x in statuses)
@@ -75,7 +79,8 @@ def home(request: Request):
         recent_covers = review.cover_files(s, [r["id"] for r in recent])
     for row in recent:
         row["has_cover"] = row["id"] in recent_covers
-    return page(request, "home.html", groups=groups, strips=strips, recent=recent)
+    return page(request, "home.html", groups=groups, strips=strips, recent=recent, picks=picks,
+                catalog_on=dbusana.enabled())
 
 
 router.include_router(products.router)

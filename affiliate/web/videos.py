@@ -35,7 +35,8 @@ def _products(session) -> list[Product]:
 def _upload_page(request: Request, error: str | None = None, status_code: int = 200):
     with get_session() as s:
         products = _products(s)
-    return page(request, "upload.html", status_code=status_code, products=products, error=error)
+    return page(request, "upload.html", status_code=status_code, products=products, error=error,
+                chosen=request.query_params.get("sku", ""))
 
 
 @router.get("/upload")

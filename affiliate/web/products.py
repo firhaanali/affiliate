@@ -10,14 +10,17 @@ from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from sqlalchemy import select
 
+from config.logging_config import get_logger
 from db.models import Product, Video
 from db.session import get_session
 from affiliate.ingest.scan import normalize_sku
+from affiliate.products import dbusana
 from affiliate.products.catalog import video_skus
 from affiliate.products.sync import parse_price, parse_url, sync_products
 from affiliate.web.common import back, page
 
 router = APIRouter(prefix="/products")
+log = get_logger(__name__)
 MAX_CSV_BYTES = 2 * 1024 * 1024
 
 
@@ -49,6 +52,16 @@ def _clean(sku: str, name: str, price: str, product_url: str) -> tuple[dict, dic
     return data, errors
 
 
+def _list_page(request: Request, status_code: int = 200, import_error: str | None = None):
+    with get_session() as s:
+        items = s.scalars(select(Product).order_by(Product.catalog_slug.is_(None), Product.stock.desc().nulls_last(),
+                                                   Product.name)).all()
+        usage = _usage(s)
+        last_sync = max((p.synced_at for p in items if p.catalog_slug), default=None)
+    return page(request, "products.html", status_code=status_code, products=items, usage=usage,
+                import_error=import_error, catalog_on=dbusana.enabled(), last_sync=last_sync)
+
+
 def _form(request: Request, product: dict | None, errors: dict | None = None, *, is_new: bool, status_code=200):
     return page(request, "product_form.html", status_code=status_code,
                 product=product or {}, errors=errors or {}, is_new=is_new)
@@ -56,10 +69,19 @@ def _form(request: Request, product: dict | None, errors: dict | None = None, *,
 
 @router.get("")
 def list_products(request: Request):
-    with get_session() as s:
-        items = s.scalars(select(Product).order_by(Product.name)).all()
-        usage = _usage(s)
-    return page(request, "products.html", products=items, usage=usage, import_error=None)
+    return _list_page(request)
+
+
+@router.post("/sync")
+def sync_catalog():
+    if not dbusana.enabled():
+        return back("/products", "catalog_off")
+    try:
+        dbusana.sync_catalog()
+    except Exception as exc:
+        log.error("catalog sync failed: %s", exc)
+        return back("/products", "catalog_failed")
+    return back("/products", "catalog_synced")
 
 
 @router.get("/new")
@@ -104,11 +126,7 @@ async def import_products(request: Request, file: UploadFile):
                 raise ValueError("file lebih dari 2 MB")
             sync_products(path)
         except (ValueError, UnicodeDecodeError) as exc:
-            with get_session() as s:
-                items = s.scalars(select(Product).order_by(Product.name)).all()
-                usage = _usage(s)
-            return page(request, "products.html", status_code=422, products=items, usage=usage,
-                        import_error=f"CSV tidak diimpor: {exc}")
+            return _list_page(request, status_code=422, import_error=f"CSV tidak diimpor: {exc}")
     return back("/products", "products_imported")
 
 
@@ -119,7 +137,10 @@ def edit_product(request: Request, sku: str):
         if product is None:
             raise HTTPException(status_code=404)
         data = {"sku": product.sku, "name": product.name, "product_url": product.product_url,
-                "price": "" if product.price is None else int(product.price)}
+                "price": "" if product.price is None else int(product.price), "catalog_slug": product.catalog_slug,
+                "full_name": product.full_name, "links": product.links or {}, "image_url": product.image_url,
+                "stock": product.stock, "sold_90d": product.sold_90d, "price_now": product.price_now,
+                "discount_pct": product.discount_pct}
     return _form(request, data, is_new=False)
 
 
@@ -131,6 +152,8 @@ def update_product(request: Request, sku: str, name: str = Form(""),
         product = s.get(Product, sku)
         if product is None:
             raise HTTPException(status_code=404)
+        if product.catalog_slug:
+            return back(f"/products/{sku}", "synced_readonly")
         if errors:
             return _form(request, {"sku": sku, "name": name, "price": price, "product_url": product_url},
                          errors, is_new=False, status_code=422)
@@ -145,6 +168,8 @@ def delete_product(sku: str):
         product = s.get(Product, sku)
         if product is None:
             raise HTTPException(status_code=404)
+        if product.catalog_slug:
+            return back("/products", "synced_readonly")
         if _usage(s).get(sku):
             return back("/products", "product_in_use")
         s.delete(product)

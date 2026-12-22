@@ -142,6 +142,9 @@ Nilai-nilai ini tidak diambil dari layanan mana pun. Buat di terminal, lalu sali
 - [ ] **6.4 `DASHBOARD_PASSWORD`** (password dashboard web)
   Perintah sama dengan 6.2, atau password panjang buatan sendiri. Kosongkan untuk mematikan dashboard.
 
+- [ ] **6.5 `CATALOG_API_URL`** (alamat backend D'Busana)
+  Alamat backend sales-etl tanpa `/` di akhir. Produk diambil dari katalog publiknya (`/catalog/products`, tanpa login) setiap pagi pukul 05.30 dan lewat tombol **Sinkron sekarang**. Kosongkan kalau semua produk diisi manual.
+
 ---
 
 ## Tahap 7: Aset brand
@@ -236,10 +239,10 @@ Telegram dan Google Drive boleh dikosongkan: tanpa keduanya, video diunggah lewa
 
 | Menu | Kegunaan |
 | --- | --- |
-| Ringkasan | Jumlah video yang perlu direview, siap diunggah, sedang diproses, gagal, dan selesai |
+| Ringkasan | Tiga produk yang disarankan dibuat videonya hari ini (dari penjualan 90 hari, stok, diskon, dan produk yang belum atau lama tidak dibuat video), lalu jumlah video yang perlu direview, siap diunggah, sedang diproses, gagal, dan selesai |
 | Antrian | Semua video dan statusnya. Video gagal punya tombol **Proses ulang** yang melanjutkan dari langkah yang gagal |
 | Upload | Unggah video mentah (sampai 4 GB) dan pilih produknya dari daftar. Video yang sama tidak diproses dua kali |
-| Produk | Tambah, ubah, hapus produk; impor dan ekspor CSV. Produk yang dipakai video tidak bisa dihapus |
+| Produk | Produk D'Busana tersinkron otomatis lengkap dengan harga kini, stok, terjual 90 hari, foto, dan link TikTok serta Shopee; datanya diubah di toko, bukan di sini. Video tidak menampilkan harga produk D'Busana karena harga promo sering berubah. Produk di luar D'Busana bisa ditambah manual atau lewat CSV |
 | Review | Putar hasil render tiap platform, lalu **Setujui** atau **Tolak** dengan catatan untuk AI |
 | Paket unggah | Unduh video dan cover, salin caption sekali klik, salin link produk keranjang, lalu **Tandai sudah diunggah** |
 

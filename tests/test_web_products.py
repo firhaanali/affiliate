@@ -79,3 +79,45 @@ def test_sku_with_dot_or_slash_is_rejected_not_truncated(web):
         assert response.status_code == 422 and "SKU hanya huruf" in response.text
     with get_session() as s:
         assert s.query(Product).count() == 0
+
+
+def _synced():
+    with get_session() as s:
+        s.add(Product(sku="CELLIE", name="Cellie Pants Linen", full_name="D'BUSANA Cellie Pants Linen Angel",
+                      catalog_slug="cellie", price_now=91900, discount_pct=47, stock=36, sold_90d=12,
+                      links={"tiktok": "https://shop-id.tokopedia.com/pdp/1"}))
+
+
+def test_synced_products_are_read_only(web):
+    _synced()
+    html = web.get("/products").text
+    assert "Cellie Pants Linen" in html and "Rp91.900" in html and "Hapus" not in html
+    detail = web.get("/products/CELLIE").text
+    assert "D&#39;BUSANA Cellie Pants Linen Angel" in detail and "/upload?sku=CELLIE" in detail
+    assert web.post("/products/CELLIE", data={"name": "x"}).headers["location"] == "/products/CELLIE?m=synced_readonly"
+    assert web.post("/products/CELLIE/delete").headers["location"] == "/products?m=synced_readonly"
+    with get_session() as s:
+        assert s.get(Product, "CELLIE").name == "Cellie Pants Linen"
+
+
+def test_sync_button_reports_off_ok_and_failure(web, monkeypatch):
+    from affiliate.web import products as web_products
+
+    monkeypatch.setattr(web_products.dbusana, "enabled", lambda: False)
+    assert web.post("/products/sync").headers["location"] == "/products?m=catalog_off"
+    monkeypatch.setattr(web_products.dbusana, "enabled", lambda: True)
+    monkeypatch.setattr(web_products.dbusana, "sync_catalog", lambda: {"created": 1})
+    assert web.post("/products/sync").headers["location"] == "/products?m=catalog_synced"
+
+    def boom():
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(web_products.dbusana, "sync_catalog", boom)
+    assert web.post("/products/sync").headers["location"] == "/products?m=catalog_failed"
+
+
+def test_home_recommends_products_and_upload_preselects(web):
+    _synced()
+    html = web.get("/").text
+    assert "Video yang dibuat hari ini" in html and "/upload?sku=CELLIE" in html and "Terjual 12 dalam 90 hari" in html
+    assert '<option value="CELLIE" selected>' in web.get("/upload?sku=CELLIE").text

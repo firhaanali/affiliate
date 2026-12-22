@@ -258,3 +258,13 @@ def test_waiting_for_upload_uses_latest_version_per_platform(env):
     packs.mark_uploaded(1, 2, "shopee", "web")
     with get_session() as s:
         assert packs.waiting_for_upload(s) == set()
+
+
+def test_cart_list_uses_the_link_of_each_platform():
+    from affiliate.publish.packs import pack_parts
+
+    product = Product(sku="CELLIE", name="Cellie", product_url="https://shopee.example/c",
+                      links={"tiktok": "https://tiktok.example/c", "shopee": "https://shopee.example/c"})
+    assert pack_parts(Platform.tiktok, {}, [product])["products"][0]["url"] == "https://tiktok.example/c"
+    assert pack_parts(Platform.shopee, {}, [product])["products"][0]["url"] == "https://shopee.example/c"
+    assert pack_parts(Platform.youtube, {}, [product])["products"][0]["url"] == "https://shopee.example/c"

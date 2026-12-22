@@ -4,10 +4,9 @@
 {% block content %}
 <h1 class="login-brand"><span class="cart" aria-hidden="true"></span>Affiliate</h1>
 <form method="post" action="/login" class="panel stack login">
-  <label for="password">Password dashboard</label>
+  <label for="password">Password</label>
   <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <button class="mt-8 primary">Masuk</button>
+  <button class="primary">Masuk</button>
 </form>
-<p class="mt-16 muted">Password diatur lewat <code>DASHBOARD_PASSWORD</code> di file <code>.env</code></p>
 {% endblock %}

@@ -2,6 +2,29 @@
 {% block title %}{{ "Tambah produk" if is_new else product.name }}{% endblock %}
 {% block content %}
 <a class="back" href="/products">Kembali ke daftar produk</a>
+{% if product.catalog_slug %}
+<div class="product-head">
+  {% if product.image_url %}<img src="{{ product.image_url }}" alt="" referrerpolicy="no-referrer">{% endif %}
+  <div>
+    <h1>{{ product.name }}</h1>
+    <p class="lead">{{ product.full_name }}</p>
+  </div>
+</div>
+<dl class="facts">
+  <div><dt>SKU</dt><dd>{{ product.sku }}</dd></div>
+  <div><dt>Harga kini</dt><dd>{{ product.price_now | rupiah if product.price_now else "-" }}</dd></div>
+  <div><dt>Diskon</dt><dd>{{ product.discount_pct ~ "%" if product.discount_pct else "-" }}</dd></div>
+  <div><dt>Stok</dt><dd>{{ product.stock if product.stock is not none else "-" }}</dd></div>
+  <div><dt>Terjual 90 hari</dt><dd>{{ product.sold_90d if product.sold_90d is not none else "-" }}</dd></div>
+</dl>
+<ul class="plain mt-24">
+  {% for platform, url in product.links.items() %}
+  <li><span class="muted">{{ "TikTok" if platform == "tiktok" else "Shopee" }}</span> <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ url }}</a></li>
+  {% endfor %}
+</ul>
+<p class="muted mt-24">Data ini diambil dari D'Busana. Video hanya menampilkan nama produk, tanpa harga, supaya tidak basi saat promo berubah.</p>
+<div class="row mt-24"><a class="button primary" href="/upload?sku={{ product.sku }}">Upload video produk ini</a></div>
+{% else %}
 <h1>{{ "Tambah produk" if is_new else "Ubah produk" }}</h1>
 <form method="post" action="{{ '/products/new' if is_new else '/products/' ~ product.sku }}" class="panel stack form">
   <label for="sku">SKU</label>
@@ -28,4 +51,5 @@
 
   <div class="row"><button class="primary">Simpan produk</button><a class="button" href="/products">Batal</a></div>
 </form>
+{% endif %}
 {% endblock %}

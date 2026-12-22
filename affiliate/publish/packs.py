@@ -57,7 +57,7 @@ def pack_parts(platform: Platform, plan: dict, products: list[Product]) -> dict:
         "products_label": "PRODUK DI KERANJANG KUNING" if platform in CART else "PRODUK YANG DITAUTKAN",
         "products": [
             {"sku": p.sku, "name": p.name, "price": None if p.price is None else format_price(p.price),
-             "url": p.product_url}
+             "url": (p.links or {}).get(platform.value) or p.product_url}
             for p in products
         ],
     }

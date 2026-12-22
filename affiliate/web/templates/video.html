@@ -10,7 +10,7 @@
 
 <div class="row actions">
   {% if video.status == "awaiting_approval" %}<a class="button primary" href="/videos/{{ video.id }}/review">Review video</a>{% endif %}
-  {% if video.status in ("approved", "completed") %}<a class="button primary" href="/videos/{{ video.id }}/packs">Buka paket unggah</a>{% endif %}
+  {% if video.status in ("approved", "completed", "ready") %}<a class="button primary" href="/videos/{{ video.id }}/packs">Buka paket unggah</a>{% endif %}
   {% if can_retry %}
   <form method="post" action="/videos/{{ video.id }}/retry"><button class="primary">Proses ulang</button></form>
   {% endif %}

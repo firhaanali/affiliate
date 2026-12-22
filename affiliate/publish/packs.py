@@ -225,3 +225,12 @@ def export_packs() -> int:
                 log.info("%s pack exported for video %s (%s)", platform.value, video.id, tag)
             _finish_if_all_packed(session, video)
     return created
+
+
+def export_soon() -> None:
+    from affiliate.celery_app import export_packs as task
+
+    try:
+        task.delay()
+    except Exception as exc:
+        log.warning("pack export not queued, the 5-minute schedule will pick it up: %s", exc)

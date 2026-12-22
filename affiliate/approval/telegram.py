@@ -251,8 +251,11 @@ def _handle_reason_reply(chat_id: int, from_id: str, message: dict) -> None:
 def _approve(cb_id: str, chat_id: int, cb_msg: dict, video_id: int, plan_version: int, by: str) -> None:
     outcome = decide(video_id, plan_version, approved=True, decided_by=by)
     if outcome == "ok":
+        from affiliate.publish.packs import export_soon
+
         answer_callback(cb_id, "Disetujui")
         _mark_message(chat_id, cb_msg, "✅ Disetujui")
+        export_soon()
     elif outcome == "already_decided":
         answer_callback(cb_id, "Sudah diproses")
     elif outcome == "stale":

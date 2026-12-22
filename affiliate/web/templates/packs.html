@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Paket #{{ video.id }}{% endblock %}
+{% block content %}
+<p><a href="/videos/{{ video.id }}">Kembali ke video #{{ video.id }}</a></p>
+<h1>Paket unggah {{ video.file_name }}</h1>
+<p class="muted">Video sudah diedit tanpa musik. Pilih lagu di aplikasi, tempel caption, tautkan produk, lalu tandai sudah diunggah.</p>
+{% if pending %}<p class="flash" data-refresh="15">Sebagian paket masih disiapkan. Halaman ini diperbarui otomatis.</p>{% endif %}
+
+{% for item in items %}
+<section class="pack{% if item.uploaded %} done{% endif %}" id="{{ item.platform }}">
+  <header class="pack-head">
+    <h2>{{ item.label }}</h2>
+    {% if item.uploaded %}<span class="status s-completed">Sudah diunggah</span>
+    {% elif item.exported %}<span class="status s-ready">Siap diunggah</span>
+    {% else %}<span class="status">Sedang disiapkan</span>{% endif %}
+  </header>
+  <div class="pack-body">
+    <div class="pack-media">
+      {% if item.has_cover %}<img src="/videos/{{ video.id }}/packs/{{ item.platform }}/cover" alt="Cover {{ item.label }}">{% endif %}
+      {% if item.has_video %}<a class="button primary" href="/videos/{{ video.id }}/packs/{{ item.platform }}/video" download>Unduh video</a>{% endif %}
+      {% if item.has_cover %}<a class="button" href="/videos/{{ video.id }}/packs/{{ item.platform }}/cover" download>Unduh cover</a>{% endif %}
+    </div>
+    <div class="pack-text">
+      {% if item.parts.title %}
+      <label for="title-{{ item.platform }}">Judul</label>
+      <div class="copy-row"><input id="title-{{ item.platform }}" value="{{ item.parts.title }}" readonly><button type="button" data-copy="title-{{ item.platform }}">Salin</button></div>
+      {% endif %}
+      <label for="caption-{{ item.platform }}">Caption</label>
+      <textarea id="caption-{{ item.platform }}" rows="7" readonly>{{ item.parts.caption }}</textarea>
+      <button type="button" data-copy="caption-{{ item.platform }}">Salin caption</button>
+      {% if item.parts.sound_hint %}<p><strong>Saran lagu:</strong> {{ item.parts.sound_hint }}</p>{% endif %}
+
+      <h3>{{ "Produk di keranjang kuning" if item.platform in ("tiktok", "shopee") else "Produk yang ditautkan" }}</h3>
+      <ol class="cart-list">
+        {% for p in item.parts.products %}
+        <li>
+          <span>{{ p.name }}{% if p.price %} · {{ p.price }}{% endif %} <code>{{ p.sku }}</code></span>
+          {% if p.url %}
+          <span class="copy-row"><input id="url-{{ item.platform }}-{{ loop.index }}" value="{{ p.url }}" readonly><button type="button" data-copy="url-{{ item.platform }}-{{ loop.index }}">Salin link</button></span>
+          {% else %}<span class="error">Link belum diisi di daftar produk.</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      {% if item.platform == "tiktok" %}<p><small class="muted">Video dengan produk ditautkan melewati review tambahan TikTok sebelum keranjang muncul.</small></p>{% endif %}
+
+      {% if item.exported and not item.uploaded %}
+      <form method="post" action="/videos/{{ video.id }}/packs/{{ item.platform }}/uploaded">
+        <input type="hidden" name="version" value="{{ item.version }}">
+        <button class="primary">Tandai sudah diunggah</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% else %}
+<p class="empty">Belum ada render untuk video ini.</p>
+{% endfor %}
+{% endblock %}

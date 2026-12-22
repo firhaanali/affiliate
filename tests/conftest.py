@@ -23,6 +23,7 @@ def web_env(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "media_dir", str(tmp_path / "media"))
     monkeypatch.setattr(settings, "dashboard_password", PASSWORD)
     monkeypatch.setattr("affiliate.web.routes.time.sleep", lambda s: None)
+    monkeypatch.setattr("affiliate.web.review.export_soon", lambda: None)
     return tmp_path
 
 

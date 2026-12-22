@@ -10,6 +10,7 @@ from db.session import get_session
 from affiliate.engine import dispatch_next, retry_failed, retry_target
 from affiliate.ingest.local import UploadRejected, store_upload
 from affiliate.products.catalog import video_skus
+from affiliate.publish.packs import waiting_for_upload
 from affiliate.status import get_video_detail
 from affiliate.web.common import back, page
 
@@ -18,7 +19,7 @@ router = APIRouter()
 
 GROUPS = {
     "review": ("Perlu review", ("awaiting_approval",)),
-    "ready": ("Siap unggah", ("approved",)),
+    "ready": ("Siap unggah", ("approved", "completed")),
     "working": ("Sedang diproses", ("discovered", "analyzed", "planned", "rendered", "qc_failed", "rejected")),
     "failed": ("Gagal", ("failed",)),
     "done": ("Selesai", ("completed", "closed")),
@@ -68,8 +69,13 @@ def list_videos(request: Request, group: str = ""):
     label, statuses = GROUPS.get(group, ("Semua video", None))
     with get_session() as s:
         query = select(Video).order_by(Video.updated_at.desc(), Video.id.desc()).limit(200)
-        if statuses:
+        waiting = waiting_for_upload(s)
+        if group == "ready":
+            query = query.where(Video.id.in_(waiting))
+        elif statuses:
             query = query.where(Video.status.in_([VideoStatus(x) for x in statuses]))
+            if group == "done":
+                query = query.where(Video.id.not_in(waiting))
         videos = s.scalars(query).all()
         errors = {}
         for v in videos:
@@ -78,7 +84,8 @@ def list_videos(request: Request, group: str = ""):
                     select(JobEvent.message).where(JobEvent.video_id == v.id, JobEvent.status == "failed")
                     .order_by(JobEvent.id.desc()).limit(1)
                 )
-        rows = [{"id": v.id, "file_name": v.file_name, "skus": video_skus(v), "status": v.status.value,
+        rows = [{"id": v.id, "file_name": v.file_name, "skus": video_skus(v),
+                 "status": "ready" if v.id in waiting else v.status.value,
                  "updated_at": v.updated_at, "error": errors.get(v.id)} for v in videos]
     busy = any(r["status"] in WORKING for r in rows)
     return page(request, "videos.html", rows=rows, label=label, group=group, groups=GROUPS, busy=busy)
@@ -90,6 +97,8 @@ def video_detail(request: Request, video_id: int):
     if detail is None:
         raise HTTPException(status_code=404)
     with get_session() as s:
+        if video_id in waiting_for_upload(s):
+            detail["status"] = "ready"
         video = s.get(Video, video_id)
         names = {p.sku: p.name for p in _products(s)}
         products = [(sku, names.get(sku)) for sku in video_skus(video)]

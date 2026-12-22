@@ -49,12 +49,12 @@ def test_logout_clears_session(web):
 
 def test_home_counts_videos_per_group(web):
     with get_session() as s:
-        for i, status in enumerate([VideoStatus.awaiting_approval, VideoStatus.approved,
-                                    VideoStatus.approved, VideoStatus.failed], start=1):
+        for i, status in enumerate([VideoStatus.awaiting_approval, VideoStatus.planned,
+                                    VideoStatus.rendered, VideoStatus.failed], start=1):
             s.add(Video(id=i, drive_file_id=f"d{i}", checksum=f"c{i}", source_type=SourceType.final,
                         sku="SKU-1", file_name=f"SKU-1-{i}.mp4", status=status))
     html = web.get("/").text
-    assert "<strong>2</strong><span>Siap unggah</span>" in html
+    assert "<strong>2</strong><span>Sedang diproses</span>" in html
     assert "<strong>1</strong><span>Perlu review</span>" in html
     assert "SKU-1-4.mp4" in html
 

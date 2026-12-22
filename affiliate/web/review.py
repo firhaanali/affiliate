@@ -10,6 +10,7 @@ from config.logging_config import get_logger
 from db.models import EditPlan, Render, Video, VideoStatus
 from db.session import get_session
 from affiliate.approval.decide import decide
+from affiliate.publish.packs import export_soon
 from affiliate.render.cover import cover_path
 from affiliate.web.common import back, page
 
@@ -57,6 +58,8 @@ def submit_review(video_id: int, plan_version: int = Form(...), action: str = Fo
         raise HTTPException(status_code=422)
     outcome = decide(video_id, plan_version, approved=action == "approve", decided_by="web",
                      note=(note.strip()[:1000] or None) if action == "reject" else None)
+    if outcome == "ok" and action == "approve":
+        export_soon()
     messages = {"ok": "approved" if action == "approve" else "rejected",
                 "stale": "stale", "already_decided": "already_decided"}
     target = f"/videos/{video_id}/packs" if outcome == "ok" and action == "approve" else f"/videos/{video_id}"

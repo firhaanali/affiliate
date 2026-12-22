@@ -21,7 +21,8 @@ STATUS_LABELS = {
     "rendered": "Render selesai",
     "qc_failed": "Gagal QC, dirender ulang",
     "awaiting_approval": "Perlu review",
-    "approved": "Siap unggah",
+    "approved": "Disetujui, paket disiapkan",
+    "ready": "Siap unggah",
     "rejected": "Ditolak, dibuat ulang",
     "completed": "Selesai",
     "closed": "Ditutup",
@@ -43,6 +44,9 @@ MESSAGES = {
     "rejected": "Ditolak. Rencana edit baru sedang dibuat.",
     "stale": "Versi ini sudah kedaluwarsa; ada rencana edit yang lebih baru.",
     "already_decided": "Video ini sudah diputuskan sebelumnya.",
+    "not_ready": "Paket unggah tersedia setelah video disetujui.",
+    "marked_uploaded": "Ditandai sudah diunggah.",
+    "already_uploaded": "Platform ini sudah ditandai sebelumnya.",
 }
 
 

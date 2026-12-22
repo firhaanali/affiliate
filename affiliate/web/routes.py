@@ -5,8 +5,11 @@ import time
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 
+from db.models import Video, VideoStatus
+from db.session import get_session
+from affiliate.publish.packs import waiting_for_upload
 from affiliate.status import get_summary, get_videos
-from affiliate.web import auth, products, review, videos
+from affiliate.web import auth, packs, products, review, videos
 from affiliate.web.common import back, page
 
 public = APIRouter(dependencies=[Depends(auth.enabled)])
@@ -39,13 +42,25 @@ def logout():
 @router.get("/")
 def home(request: Request):
     counts = get_summary()["videos"]
-    groups = [
-        {"key": key, "label": label, "count": sum(counts.get(s, 0) for s in statuses)}
-        for key, (label, statuses) in videos.GROUPS.items()
-    ]
-    return page(request, "home.html", groups=groups, recent=get_videos(limit=8))
+    with get_session() as s:
+        waiting = waiting_for_upload(s)
+        waiting_completed = sum(1 for vid in waiting if s.get(Video, vid).status == VideoStatus.completed)
+    groups = []
+    for key, (label, statuses) in videos.GROUPS.items():
+        count = sum(counts.get(x, 0) for x in statuses)
+        if key == "ready":
+            count = len(waiting)
+        elif key == "done":
+            count -= waiting_completed
+        groups.append({"key": key, "label": label, "count": count})
+    recent = get_videos(limit=8)
+    for row in recent:
+        if row["id"] in waiting:
+            row["status"] = "ready"
+    return page(request, "home.html", groups=groups, recent=recent)
 
 
 router.include_router(products.router)
 router.include_router(videos.router)
 router.include_router(review.router)
+router.include_router(packs.router)

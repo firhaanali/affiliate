@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Review #{{ video.id }}{% endblock %}
+{% block content %}
+<p><a href="/videos/{{ video.id }}">Kembali ke video #{{ video.id }}</a></p>
+<h1>Review {{ video.file_name }}</h1>
+<p class="muted">Rencana edit versi {{ video.version }}.{% if hooks %} Hook di layar: “{{ hooks | join("”, “") }}”.{% endif %}</p>
+
+<div class="reels">
+  {% for item in items %}
+  <section class="reel">
+    <h2>{{ item.label }}</h2>
+    <video controls preload="metadata" playsinline src="/renders/{{ item.render_id }}/video"
+      {% if item.has_cover %}poster="/renders/{{ item.render_id }}/cover"{% endif %}></video>
+    <p class="muted">{{ "%.1f"|format(item.duration_s) if item.duration_s else "-" }} detik</p>
+    {% if item.plan.title %}<p><strong>{{ item.plan.title }}</strong></p>{% endif %}
+    <p class="caption">{{ item.plan.caption or item.plan.description }}</p>
+    {% if item.plan.hashtags %}<p class="muted">{{ item.plan.hashtags | join(" ") }}</p>{% endif %}
+    {% if item.plan.sound_hint %}<p><small>Saran lagu: {{ item.plan.sound_hint }}</small></p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+
+<form method="post" action="/videos/{{ video.id }}/review" class="decision stack">
+  <input type="hidden" name="plan_version" value="{{ video.version }}">
+  <label for="note">Catatan kalau ditolak (opsional)</label>
+  <textarea id="note" name="note" rows="3" maxlength="1000" placeholder="Misalnya: hook kurang kuat, potong bagian unboxing yang terlalu lama"></textarea>
+  <small class="muted">Catatan dikirim ke AI untuk membuat rencana edit baru.</small>
+  <div class="row">
+    <button class="primary" name="action" value="approve">Setujui semua platform</button>
+    <button name="action" value="reject" class="danger">Tolak dan buat ulang</button>
+  </div>
+</form>
+{% endblock %}

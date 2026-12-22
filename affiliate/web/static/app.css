@@ -139,3 +139,10 @@ progress { width: 100%; height: 0.6rem; accent-color: var(--cart); }
 .timeline { list-style: none; padding: 0 0 0 1rem; margin: 0; border-left: 2px solid var(--line); display: grid; gap: 0.6rem; }
 .actions { margin: 0.5rem 0 0; }
 .actions form { margin: 0; }
+
+.reels { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.25rem; align-items: start; }
+.reel h2 { margin: 0 0 0.5rem; }
+.reel video { width: 100%; aspect-ratio: 9 / 16; background: #000; border-radius: var(--radius); display: block; }
+.reel p { margin: 0.4rem 0; }
+.caption { white-space: pre-line; max-width: 65ch; }
+.decision { margin-top: 2rem; padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); max-width: 640px; }

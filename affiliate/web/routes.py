@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 
 from affiliate.status import get_summary, get_videos
-from affiliate.web import auth, products, videos
+from affiliate.web import auth, products, review, videos
 from affiliate.web.common import back, page
 
 public = APIRouter(dependencies=[Depends(auth.enabled)])
@@ -48,3 +48,4 @@ def home(request: Request):
 
 router.include_router(products.router)
 router.include_router(videos.router)
+router.include_router(review.router)

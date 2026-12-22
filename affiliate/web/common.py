@@ -38,6 +38,11 @@ MESSAGES = {
     "queued_later": "Video tersimpan, tapi worker belum berjalan. Jalankan scripts/run.sh start; video diproses otomatis.",
     "retrying": "Video diproses ulang dari langkah yang gagal.",
     "cannot_retry": "Video ini tidak bisa diproses ulang dari sini.",
+    "not_awaiting": "Video ini sedang tidak menunggu review.",
+    "approved": "Disetujui. Paket unggah sedang disiapkan.",
+    "rejected": "Ditolak. Rencana edit baru sedang dibuat.",
+    "stale": "Versi ini sudah kedaluwarsa; ada rencana edit yang lebih baru.",
+    "already_decided": "Video ini sudah diputuskan sebelumnya.",
 }
 
 

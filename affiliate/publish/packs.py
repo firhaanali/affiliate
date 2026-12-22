@@ -49,7 +49,7 @@ def _caption_text(platform: Platform, plan: dict, products: list[Product]) -> st
     section = (plan.get("platforms") or {}).get(platform.value) or {}
     body = section.get("caption") or section.get("description") or ""
     tags = " ".join(section.get("hashtags") or [])
-    footer = affiliate_footer(products, load_brand().disclosure)
+    footer = affiliate_footer([] if platform in CART else products, load_brand().disclosure)
     parts = []
     if section.get("title"):
         parts.append(f"JUDUL:\n{section['title']}")

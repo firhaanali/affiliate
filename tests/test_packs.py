@@ -183,7 +183,25 @@ def test_pack_lists_every_product_of_the_video(env):
     text = (env["tmp_path"] / "media" / "shopee_ready" / "NIKI-1" / "v1.txt").read_text()
     assert ("PRODUK DI KERANJANG KUNING:\n1. Niki Dress - Rp177.000 (SKU NIKI-1)\n   https://shopee.example/p\n"
             "2. Kaos Kaki (SKU SOCK-1)\n   https://shopee.example/sock") in text
-    assert "https://shopee.example/p\nhttps://shopee.example/sock" in text
+    caption = text.split("CAPTION (salin semua):\n")[1].split("\n\nPRODUK")[0]
+    assert "#affiliate" in caption and "https://" not in caption
+
+
+def test_cart_platforms_keep_links_out_of_the_caption_but_youtube_has_them(env, monkeypatch):
+    monkeypatch.setattr(packs.settings, "auto_publish", False)
+    with get_session() as s:
+        s.add(Render(video_id=1, platform=Platform.youtube, plan_version=1,
+                     file_path=str(env["tmp_path"] / "shopee.mp4"), duration_s=20.0))
+        s.scalars(select(EditPlan)).first().plan_json = {"platforms": {
+            "shopee": {"caption": "Adem"}, "youtube": {"title": "Review", "description": "Adem"}}}
+    packs.export_packs()
+
+    def caption(folder):
+        text = (env["tmp_path"] / "media" / folder / "NIKI-1" / "v1.txt").read_text()
+        return text.split("CAPTION (salin semua):\n")[1].split("\n\nPRODUK")[0]
+
+    assert "#affiliate" in caption("shopee_ready") and "https://" not in caption("shopee_ready")
+    assert "https://shopee.example/p" in caption("youtube_ready")
 
 
 def test_cover_is_copied_and_sent_before_the_video(env, monkeypatch):

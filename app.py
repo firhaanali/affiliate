@@ -10,7 +10,7 @@ from db.models import PostStatus
 from affiliate.approval.telegram import router as telegram_router
 from affiliate.status import get_posts, get_summary, get_video_detail, get_videos
 
-app = FastAPI(title="Sebar")
+app = FastAPI(title="Affiliate")
 app.include_router(telegram_router)
 
 

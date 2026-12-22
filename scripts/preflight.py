@@ -32,6 +32,8 @@ def _redis() -> str:
 def _drive() -> str:
     from affiliate.ingest.drive import list_videos
 
+    if not settings.drive_final_folder_id:
+        return "off, upload videos from the dashboard"
     return f"{len(list_videos())} files in final"
 
 
@@ -73,11 +75,22 @@ def _require(value: object, label: str) -> str:
     return "set"
 
 
-def _approvers() -> str:
+def _telegram() -> str:
     ids = approver_ids()
+    if not settings.telegram_bot_token and not ids:
+        if settings.dashboard_password:
+            return "off, review and packs in the dashboard only"
+        raise RuntimeError("set TELEGRAM_BOT_TOKEN and approvers, or DASHBOARD_PASSWORD")
+    _require(settings.telegram_bot_token, "TELEGRAM_BOT_TOKEN")
     if not ids:
         raise RuntimeError("no approver chat ids")
     return f"{len(ids)} chat id(s)"
+
+
+def _dashboard() -> str:
+    if not settings.dashboard_password:
+        return "off (DASHBOARD_PASSWORD is empty)"
+    return f"on at http://localhost:{settings.web_port}"
 
 
 def _binary(name: str) -> str:
@@ -109,8 +122,8 @@ CHECKS = [
     ("llm key", lambda: _require(
         settings.anthropic_api_key if settings.llm_provider == "anthropic" else settings.openrouter_api_key,
         f"{settings.llm_provider} api key")),
-    ("telegram token", lambda: _require(settings.telegram_bot_token, "TELEGRAM_BOT_TOKEN")),
-    ("telegram approvers", _approvers),
+    ("telegram", _telegram),
+    ("dashboard", _dashboard),
     ("drive", _drive),
 ]
 DRIVE_PACK_CHECKS = [("drive packs", _drive_packs)]

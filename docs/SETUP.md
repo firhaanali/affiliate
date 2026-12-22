@@ -230,7 +230,9 @@ Tahap 1, 2, 3, dan 4 dulu. Tahap 5 (Instagram) dikerjakan paralel karena persetu
 Semua pekerjaan harian bisa dilakukan dari browser di laptop yang menjalankan layanan. Telegram tetap mengirim notifikasi dan tombol persetujuan; keduanya memakai data yang sama, jadi keputusan di satu tempat langsung berlaku di tempat lain.
 
 1. Isi `DASHBOARD_PASSWORD` (langkah 6.4), lalu jalankan `scripts/run.sh start` (atau `docker compose up -d`).
-2. Buka `http://localhost:8000` dan masuk dengan password tersebut.
+2. Buka `http://localhost:8000` dan masuk dengan password tersebut. Kalau port 8000 dipakai aplikasi lain, isi `WEB_PORT` di `.env` (misalnya `8100`) lalu buka port itu.
+
+Telegram dan Google Drive boleh dikosongkan: tanpa keduanya, video diunggah lewat menu **Upload** dan semua review serta paket ada di dashboard. Cek dengan `python -m scripts.preflight`.
 
 | Menu | Kegunaan |
 | --- | --- |

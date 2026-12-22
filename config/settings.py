@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     token_encryption_key: str = ""
     status_token: str = ""
     dashboard_password: str = ""
+    web_port: int = 8000
 
     database_url: str = "postgresql+psycopg2://sebar:sebar@localhost:5432/affiliate"
     redis_url: str = "redis://localhost:6379/1"

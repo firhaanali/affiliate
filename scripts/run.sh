@@ -3,13 +3,17 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p logs .run
 PY=.venv/bin/python
+WEB_PORT=$(grep -E '^WEB_PORT=[0-9]+$' .env 2>/dev/null | cut -d= -f2)
+WEB_PORT=${WEB_PORT:-8000}
 CELERY=.venv/bin/celery
 
 procs() {
   echo "worker|$CELERY -A affiliate.celery_app worker -Q heavy,light,celery --loglevel=info --concurrency=2"
   echo "beat|$CELERY -A affiliate.celery_app beat --loglevel=info --schedule .run/celerybeat-schedule"
-  echo "poll|$PY -m scripts.telegram_poll"
-  echo "web|$PY -m uvicorn app:app --host 127.0.0.1 --port 8000"
+  if grep -q '^TELEGRAM_BOT_TOKEN=.' .env 2>/dev/null; then
+    echo "poll|$PY -m scripts.telegram_poll"
+  fi
+  echo "web|$PY -m uvicorn app:app --host 127.0.0.1 --port $WEB_PORT"
 }
 
 alive() { [ -f ".run/$1.pid" ] && kill -0 "$(cat ".run/$1.pid")" 2>/dev/null; }

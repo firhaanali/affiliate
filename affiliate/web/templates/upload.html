@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Upload{% endblock %}
+{% block content %}
+<h1>Upload video review</h1>
+{% if not products %}
+<p class="empty">Tambahkan produk dulu supaya nama, harga, dan link di video tidak dikarang. <a href="/products/new">Tambah produk</a></p>
+{% else %}
+<form method="post" action="/upload" enctype="multipart/form-data" class="stack form" data-upload>
+  <label for="file">Video mentah</label>
+  <input id="file" name="file" type="file" accept="video/mp4,video/quicktime,video/x-m4v,video/x-matroska,video/webm,.mp4,.mov,.m4v,.mkv,.webm" required>
+  <small class="muted">MP4, MOV, M4V, MKV, atau WEBM, maksimal 4 GB. Video yang sama tidak akan diproses dua kali.</small>
+
+  <label for="main_sku">Produk utama</label>
+  <select id="main_sku" name="main_sku" required>
+    <option value="">Pilih produk</option>
+    {% for p in products %}<option value="{{ p.sku }}">{{ p.name }} ({{ p.sku }})</option>{% endfor %}
+  </select>
+
+  {% if products|length > 1 %}
+  <fieldset class="picks">
+    <legend>Produk lain di video ini (maksimal 4)</legend>
+    {% for p in products %}
+    <label class="pick"><input type="checkbox" name="extra_skus" value="{{ p.sku }}"> {{ p.name }}</label>
+    {% endfor %}
+  </fieldset>
+  {% endif %}
+
+  <label class="pick"><input type="checkbox" name="narration" value="1" checked> Video berisi suara saya menjelaskan produk</label>
+  <small class="muted">Hilangkan centang untuk video tanpa narasi; subtitle dan pemotongan jeda dilewati.</small>
+
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <progress hidden max="100" value="0"></progress>
+  <div class="row"><button class="primary">Upload dan proses</button></div>
+</form>
+{% endif %}
+{% endblock %}

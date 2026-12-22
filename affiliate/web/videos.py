@@ -1,0 +1,108 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
+from fastapi.responses import RedirectResponse
+from sqlalchemy import select
+
+from config.logging_config import get_logger
+from db.models import JobEvent, Product, Video, VideoStatus
+from db.session import get_session
+from affiliate.engine import dispatch_next, retry_failed, retry_target
+from affiliate.ingest.local import UploadRejected, store_upload
+from affiliate.products.catalog import video_skus
+from affiliate.status import get_video_detail
+from affiliate.web.common import back, page
+
+log = get_logger(__name__)
+router = APIRouter()
+
+GROUPS = {
+    "review": ("Perlu review", ("awaiting_approval",)),
+    "ready": ("Siap unggah", ("approved",)),
+    "working": ("Sedang diproses", ("discovered", "analyzed", "planned", "rendered", "qc_failed", "rejected")),
+    "failed": ("Gagal", ("failed",)),
+    "done": ("Selesai", ("completed", "closed")),
+}
+WORKING = set(GROUPS["working"][1])
+
+
+def _products(session) -> list[Product]:
+    return session.scalars(select(Product).order_by(Product.name)).all()
+
+
+def _upload_page(request: Request, error: str | None = None, status_code: int = 200):
+    with get_session() as s:
+        products = _products(s)
+    return page(request, "upload.html", status_code=status_code, products=products, error=error)
+
+
+@router.get("/upload")
+def upload_form(request: Request):
+    return _upload_page(request)
+
+
+@router.post("/upload")
+def upload(request: Request, file: UploadFile, main_sku: str = Form(""),
+           extra_skus: list[str] = Form(default_factory=list), narration: str = Form("")):
+    skus = list(dict.fromkeys([main_sku, *extra_skus]))
+    with get_session() as s:
+        known = {p.sku for p in _products(s)}
+    if not main_sku or not set(skus) <= known:
+        return _upload_page(request, "Pilih produk utama dari daftar.", 422)
+    try:
+        stored = store_upload(file.file, file.filename or "", skus, has_narration=bool(narration))
+    except UploadRejected as exc:
+        return _upload_page(request, str(exc), 422)
+    if stored.duplicate:
+        return back(f"/videos/{stored.video_id}", "duplicate")
+    try:
+        dispatch_next(stored.video_id, VideoStatus.discovered)
+    except Exception as exc:
+        log.error("video %s stored but not queued: %s", stored.video_id, exc)
+        return back(f"/videos/{stored.video_id}", "queued_later")
+    return back(f"/videos/{stored.video_id}", "uploaded")
+
+
+@router.get("/videos")
+def list_videos(request: Request, group: str = ""):
+    label, statuses = GROUPS.get(group, ("Semua video", None))
+    with get_session() as s:
+        query = select(Video).order_by(Video.updated_at.desc(), Video.id.desc()).limit(200)
+        if statuses:
+            query = query.where(Video.status.in_([VideoStatus(x) for x in statuses]))
+        videos = s.scalars(query).all()
+        errors = {}
+        for v in videos:
+            if v.status == VideoStatus.failed:
+                errors[v.id] = s.scalar(
+                    select(JobEvent.message).where(JobEvent.video_id == v.id, JobEvent.status == "failed")
+                    .order_by(JobEvent.id.desc()).limit(1)
+                )
+        rows = [{"id": v.id, "file_name": v.file_name, "skus": video_skus(v), "status": v.status.value,
+                 "updated_at": v.updated_at, "error": errors.get(v.id)} for v in videos]
+    busy = any(r["status"] in WORKING for r in rows)
+    return page(request, "videos.html", rows=rows, label=label, group=group, groups=GROUPS, busy=busy)
+
+
+@router.get("/videos/{video_id}")
+def video_detail(request: Request, video_id: int):
+    detail = get_video_detail(video_id)
+    if detail is None:
+        raise HTTPException(status_code=404)
+    with get_session() as s:
+        video = s.get(Video, video_id)
+        names = {p.sku: p.name for p in _products(s)}
+        products = [(sku, names.get(sku)) for sku in video_skus(video)]
+        can_retry = retry_target(s, video_id) is not None
+    return page(request, "video.html", video=detail, products=products, can_retry=can_retry,
+                busy=detail["status"] in WORKING)
+
+
+@router.post("/videos/{video_id}/retry")
+def retry(video_id: int) -> RedirectResponse:
+    try:
+        ok = retry_failed(video_id, by="web")
+    except Exception as exc:
+        log.error("video %s retry not queued: %s", video_id, exc)
+        return back(f"/videos/{video_id}", "queued_later")
+    return back(f"/videos/{video_id}", "retrying" if ok else "cannot_retry")

@@ -112,3 +112,34 @@ def sweep_stuck() -> int:
     for video_id, status in rows:
         dispatch_next(video_id, status)
     return len(rows)
+
+
+RETRY_FROM = {
+    "analyze": VideoStatus.discovered,
+    "plan": VideoStatus.analyzed,
+    "replan": VideoStatus.analyzed,
+    "render": VideoStatus.planned,
+    "rerender": VideoStatus.planned,
+    "qc": VideoStatus.rendered,
+}
+
+
+def retry_target(session, video_id: int) -> VideoStatus | None:
+    video = session.get(Video, video_id)
+    if video is None or video.status != VideoStatus.failed:
+        return None
+    step = session.scalar(
+        select(JobEvent.step).where(JobEvent.video_id == video_id, JobEvent.status == VideoStatus.failed.value)
+        .order_by(JobEvent.id.desc()).limit(1)
+    )
+    return RETRY_FROM.get(step)
+
+
+def retry_failed(video_id: int, by: str) -> bool:
+    with get_session() as session:
+        target = retry_target(session, video_id)
+        if target is None:
+            return False
+        advance(session, video_id, target, step="retry", message=f"by {by}"[:200])
+    dispatch_next(video_id, target)
+    return True

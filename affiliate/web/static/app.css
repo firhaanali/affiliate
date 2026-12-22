@@ -126,3 +126,16 @@ label { font-weight: 600; font-size: 0.95rem; }
 .form label { margin-top: 0.6rem; }
 .clip { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 small { font-size: 0.85rem; }
+
+.filters { display: flex; gap: 0.25rem; flex-wrap: wrap; margin: 0.5rem 0 1rem; }
+.filters a { padding: 0.25rem 0.65rem; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--muted); }
+.filters a[aria-current="page"] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+.picks { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 0.8rem; margin: 0.6rem 0 0; display: grid; gap: 0.3rem; }
+.picks legend { font-weight: 600; font-size: 0.95rem; padding: 0 0.3rem; }
+.pick { display: flex; gap: 0.5rem; align-items: center; font-weight: 400; }
+.pick input { width: auto; }
+progress { width: 100%; height: 0.6rem; accent-color: var(--cart); }
+.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
+.timeline { list-style: none; padding: 0 0 0 1rem; margin: 0; border-left: 2px solid var(--line); display: grid; gap: 0.6rem; }
+.actions { margin: 0.5rem 0 0; }
+.actions form { margin: 0; }

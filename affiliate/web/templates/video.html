@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Video #{{ video.id }}{% endblock %}
+{% block content %}
+<p><a href="/videos">Kembali ke antrian</a></p>
+<div class="head">
+  <h1>#{{ video.id }} {{ video.file_name }}</h1>
+  <span class="status s-{{ video.status }}">{{ STATUS_LABELS.get(video.status, video.status) }}</span>
+</div>
+{% if busy %}<p class="muted" data-refresh="10">Sedang diproses. Halaman ini diperbarui otomatis.</p>{% endif %}
+
+<div class="row actions">
+  {% if video.status == "awaiting_approval" %}<a class="button primary" href="/videos/{{ video.id }}/review">Review video</a>{% endif %}
+  {% if video.status in ("approved", "completed") %}<a class="button primary" href="/videos/{{ video.id }}/packs">Buka paket unggah</a>{% endif %}
+  {% if can_retry %}
+  <form method="post" action="/videos/{{ video.id }}/retry"><button class="primary">Proses ulang</button></form>
+  {% endif %}
+</div>
+
+<h2>Produk</h2>
+<ul class="plain">
+  {% for sku, name in products %}
+  <li><code>{{ sku }}</code> {% if name %}{{ name }}{% else %}<span class="error">belum ada di daftar produk. <a href="/products/new">Tambahkan</a>, lalu proses ulang.</span>{% endif %}</li>
+  {% endfor %}
+</ul>
+
+{% if video.renders %}
+<h2>Render</h2>
+<table class="list">
+  <thead><tr><th>Platform</th><th class="num">Versi</th><th class="num">Durasi</th><th>QC</th></tr></thead>
+  <tbody>
+  {% for r in video.renders %}
+  <tr><td>{{ r.platform }}</td><td class="num">v{{ r.plan_version }}</td>
+      <td class="num">{{ "%.1f"|format(r.duration_s) if r.duration_s else "-" }} dtk</td><td>{{ r.qc_status }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<h2>Riwayat</h2>
+<ol class="timeline">
+  {% for e in video.job_events %}
+  <li><span class="muted">{{ e.created_at | local }}</span> <strong>{{ e.step }}</strong> {{ STATUS_LABELS.get(e.status, e.status) }}
+    {% if e.message %}<br><small class="{{ 'error' if e.status == 'failed' else 'muted' }}">{{ e.message }}</small>{% endif %}</li>
+  {% else %}
+  <li class="muted">Belum ada langkah yang berjalan.</li>
+  {% endfor %}
+</ol>
+{% endblock %}

@@ -8,6 +8,7 @@ from db.models import JobEvent, SourceType, Video, VideoStatus
 from db.session import get_session
 from db.states import log_event
 from affiliate.ingest import drive
+from affiliate.ingest.local import LOCAL_PREFIX
 
 log = get_logger(__name__)
 
@@ -21,6 +22,7 @@ def archive_finished() -> int:
             select(Video)
             .where(
                 Video.source_type == SourceType.final,
+                Video.drive_file_id.not_like(f"{LOCAL_PREFIX}%"),
                 Video.status.in_(
                     (VideoStatus.completed, VideoStatus.failed, VideoStatus.closed)
                 ),

@@ -33,6 +33,11 @@ MESSAGES = {
     "product_deleted": "Produk dihapus.",
     "product_in_use": "Produk ini dipakai video, jadi tidak bisa dihapus.",
     "products_imported": "CSV diimpor.",
+    "uploaded": "Video diunggah dan mulai diproses.",
+    "duplicate": "Video yang sama sudah pernah diunggah. Ini video yang sudah ada.",
+    "queued_later": "Video tersimpan, tapi worker belum berjalan. Jalankan scripts/run.sh start; video diproses otomatis.",
+    "retrying": "Video diproses ulang dari langkah yang gagal.",
+    "cannot_retry": "Video ini tidak bisa diproses ulang dari sini.",
 }
 
 

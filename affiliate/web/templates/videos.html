@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Antrian{% endblock %}
+{% block content %}
+<div class="head">
+  <h1>{{ label }}</h1>
+  <a class="button primary" href="/upload">Upload video</a>
+</div>
+<nav class="filters">
+  <a href="/videos" {% if not group %}aria-current="page"{% endif %}>Semua</a>
+  {% for key, (name, _) in groups.items() %}
+  <a href="/videos?group={{ key }}" {% if group == key %}aria-current="page"{% endif %}>{{ name }}</a>
+  {% endfor %}
+</nav>
+{% if busy %}<p class="muted" data-refresh="10">Ada video yang sedang diproses. Halaman ini diperbarui otomatis.</p>{% endif %}
+{% if rows %}
+<table class="list">
+  <thead><tr><th>Video</th><th>Produk</th><th>Status</th><th>Diperbarui</th></tr></thead>
+  <tbody>
+  {% for v in rows %}
+    <tr>
+      <td><a href="/videos/{{ v.id }}">#{{ v.id }} {{ v.file_name }}</a>
+        {% if v.error %}<br><small class="error">{{ v.error[:160] }}</small>{% endif %}</td>
+      <td>{% for sku in v.skus %}<code>{{ sku }}</code> {% endfor %}</td>
+      <td><span class="status s-{{ v.status }}">{{ STATUS_LABELS.get(v.status, v.status) }}</span></td>
+      <td class="muted">{{ v.updated_at | local }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Tidak ada video di sini.</p>
+{% endif %}
+{% endblock %}

@@ -69,8 +69,16 @@ def _scan(target_folder: str, *, has_narration: bool) -> int:
         if not f.md5:
             log.warning("Skipping %r: Drive returned no md5 checksum", f.name)
             continue
-        if f.id in seen_drive_ids or f.md5 in seen_checksums:
-            log.debug("Skipping already ingested file %s (md5=%s)", f.name, f.md5)
+        if f.id in seen_drive_ids:
+            continue
+        if f.md5 in seen_checksums:
+            if settings.drive_done_folder_id:
+                try:
+                    drive.move_file(f.id, settings.drive_done_folder_id)
+                    log.info("Moved duplicate %r to the done folder; the same video was added before", f.name)
+                except Exception as exc:
+                    failed_count += 1
+                    log.error("Failed to move duplicate %r: %s", f.name, exc)
             continue
 
         suffix = Path(f.name).suffix

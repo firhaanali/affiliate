@@ -137,6 +137,7 @@ def test_same_md5_under_different_drive_id_is_skipped(
 ):
     monkeypatch.setattr(settings, "media_dir", str(tmp_path))
     monkeypatch.setattr(settings, "drive_final_folder_id", "folder_test")
+    monkeypatch.setattr(settings, "drive_done_folder_id", "")
 
     file1 = DriveFile(id="drive_1", name="ORIGINAL.mp4", md5="md5_duplicate", size=500)
     file2 = DriveFile(id="drive_2", name="REUPLOAD.mp4", md5="md5_duplicate", size=500)
@@ -351,3 +352,18 @@ def test_unrecognised_file_waits_for_a_product_and_follows_the_edited_setting(db
     monkeypatch.setattr(settings, "drive_pre_edited", False)
     video = _scan_one(tmp_path, monkeypatch, "IMG_2041.mp4", [Product(sku="REFI", name="Refi One Set")])
     assert video.sku is None and video.pre_edited is False
+
+
+def test_duplicate_copy_is_moved_to_the_done_folder(db_session, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "media_dir", str(tmp_path))
+    monkeypatch.setattr(settings, "drive_final_folder_id", "folder_test")
+    monkeypatch.setattr(settings, "drive_done_folder_id", "folder_done")
+    with db.session.get_session() as s:
+        s.add(Video(drive_file_id="first", checksum="same", source_type=SourceType.final,
+                    file_name="a.mp4", status=VideoStatus.completed))
+    copies = [DriveFile(id="first", name="a.mp4", md5="same", size=1), DriveFile(id="copy", name="a (1).mp4", md5="same", size=1)]
+    monkeypatch.setattr("affiliate.ingest.drive.list_videos", lambda folder_id: copies)
+    moved = []
+    monkeypatch.setattr("affiliate.ingest.drive.move_file", lambda file_id, folder: moved.append((file_id, folder)))
+    assert scan_folder() == 0
+    assert moved == [("copy", "folder_done")]

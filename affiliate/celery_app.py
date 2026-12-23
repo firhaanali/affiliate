@@ -93,9 +93,18 @@ def sweep_stuck() -> int:
 
 @celery_app.task(name="affiliate.scan_drive")
 def scan_drive() -> int:
+    from affiliate import health
     from affiliate.ingest.scan import scan_folder
 
-    return scan_folder()
+    if not settings.drive_final_folder_id:
+        return 0
+    try:
+        new = scan_folder()
+    except Exception as exc:
+        health.record_drive_scan(error=str(exc) or type(exc).__name__)
+        raise
+    health.record_drive_scan(new=new)
+    return new
 
 
 @celery_app.task(name="affiliate.send_approvals")

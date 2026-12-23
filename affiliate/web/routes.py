@@ -1,19 +1,25 @@
 from __future__ import annotations
 
+import datetime as dt
 import time
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 
+from config.logging_config import get_logger
+from config.settings import settings
 from db.models import Video, VideoStatus
 from db.session import get_session
+from affiliate import health
 from affiliate.products import dbusana
 from affiliate.products.recommend import daily_picks
 from affiliate.publish.packs import waiting_for_upload
 from affiliate.status import get_summary, get_videos
 from affiliate.web import auth, packs, products, review, videos
 from affiliate.web.common import back, page
+
+log = get_logger(__name__)
 
 public = APIRouter(dependencies=[Depends(auth.enabled)])
 router = APIRouter(dependencies=[Depends(auth.require_login)])
@@ -80,7 +86,23 @@ def home(request: Request):
     for row in recent:
         row["has_cover"] = row["id"] in recent_covers
     return page(request, "home.html", groups=groups, strips=strips, recent=recent, picks=picks,
-                catalog_on=dbusana.enabled())
+                catalog_on=dbusana.enabled(), drive=_drive_status())
+
+
+def _drive_status() -> dict | None:
+    if not settings.drive_final_folder_id:
+        return None
+    try:
+        scan = health.read_drive_scan()
+    except Exception as exc:
+        log.warning("drive scan state unavailable: %s", exc)
+        return {"state": "unknown"}
+    if not scan:
+        return {"state": "waiting"}
+    at = dt.datetime.fromtimestamp(scan["at"], dt.timezone.utc)
+    if scan.get("error"):
+        return {"state": "error", "at": at, "error": scan["error"]}
+    return {"state": "ok", "at": at, "new": scan.get("new", 0)}
 
 
 router.include_router(products.router)

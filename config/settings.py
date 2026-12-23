@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -42,6 +44,13 @@ class Settings(BaseSettings):
     drive_music_folder_id: str = ""
     drive_failed_folder_id: str = ""
     drive_pre_edited: bool = True
+
+    @field_validator("drive_final_folder_id", "drive_done_folder_id", "drive_music_folder_id",
+                     "drive_failed_folder_id")
+    @classmethod
+    def _folder_id(cls, value: str) -> str:
+        match = re.search(r"(?:/folders/|[?&]id=)([A-Za-z0-9_-]+)", value)
+        return match.group(1) if match else value.strip()
     drive_refresh_token: str = ""
 
     token_encryption_key: str = ""

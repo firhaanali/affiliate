@@ -83,15 +83,25 @@ def test_packs_page_says_files_were_removed(web, media, monkeypatch):
 
 class FakeRedis:
     def __init__(self, value=None, down=False):
-        self.value, self.down = value, down
+        self.data, self.down = {}, down
+        if value is not None:
+            self.value = value
+
+    @property
+    def value(self):
+        return self.data.get(health.HEARTBEAT_KEY)
+
+    @value.setter
+    def value(self, value):
+        self.data[health.HEARTBEAT_KEY] = value
 
     def get(self, key):
         if self.down:
             raise health.redis.ConnectionError("down")
-        return self.value
+        return self.data.get(key)
 
     def set(self, key, value):
-        self.value = value
+        self.data[key] = value
 
 
 Usage = namedtuple("Usage", "total used free")
@@ -100,6 +110,7 @@ Usage = namedtuple("Usage", "total used free")
 @pytest.fixture()
 def probes(monkeypatch):
     state = {"redis": FakeRedis(), "served": True, "usage": Usage(100, 50, 50)}
+    monkeypatch.setattr(health.settings, "drive_final_folder_id", "folder_final")
     monkeypatch.setattr(health, "_redis", lambda: state["redis"])
     monkeypatch.setattr(health, "_video_queue_served", lambda: state["served"])
     monkeypatch.setattr(health.shutil, "disk_usage", lambda path: state["usage"])
@@ -160,3 +171,65 @@ def test_cleanup_and_heartbeat_are_scheduled():
     from affiliate.celery_app import beat_schedule
 
     assert {"clean-media", "heartbeat"} <= set(beat_schedule(False))
+
+
+def test_drive_failing_for_twenty_minutes_is_reported_and_clears_on_success(probes):
+    probes["redis"].value = b"5000"
+    health.record_drive_scan(error="HttpError 404 File not found", now=1000)
+    assert "drive" not in health.find_problems(started_at=0, now=1000 + 60)
+    health.record_drive_scan(error="HttpError 404 File not found", now=1900)
+    problems = health.find_problems(started_at=0, now=1000 + 21 * 60)
+    assert "21 minutes" in problems["drive"] and "404" in problems["drive"]
+    health.record_drive_scan(new=2, now=2400)
+    assert "drive" not in health.find_problems(started_at=0, now=2500)
+    assert health.read_drive_scan()["new"] == 2
+
+
+def test_drive_check_is_skipped_when_drive_is_not_set_up(probes, monkeypatch):
+    monkeypatch.setattr(health.settings, "drive_final_folder_id", "")
+    probes["redis"].value = b"5000"
+    health.record_drive_scan(error="boom", now=0)
+    assert "drive" not in health.find_problems(started_at=0, now=5000)
+
+
+def test_scan_task_records_success_and_failure(probes, monkeypatch):
+    from affiliate.celery_app import scan_drive
+
+    monkeypatch.setattr("affiliate.ingest.scan.scan_folder", lambda: 3)
+    assert scan_drive() == 3
+    assert health.read_drive_scan()["new"] == 3
+
+    def broken():
+        raise RuntimeError("Drive service account file not found")
+
+    monkeypatch.setattr("affiliate.ingest.scan.scan_folder", broken)
+    with pytest.raises(RuntimeError):
+        scan_drive()
+    assert "not found" in health.read_drive_scan()["error"]
+
+
+def test_overview_shows_the_drive_status(web, probes, monkeypatch):
+    monkeypatch.setattr("affiliate.web.routes.health", health)
+    assert "first check runs within 15 minutes" in web.get("/").text
+    health.record_drive_scan(new=1, now=1_700_000_000)
+    assert "1 new video added" in web.get("/").text
+    health.record_drive_scan(error="HttpError 403 insufficient permissions", now=1_700_000_900)
+    html = web.get("/").text
+    assert "could not be read" in html and "403" in html
+
+
+def test_folder_ids_accept_full_drive_links():
+    from config.settings import Settings
+
+    s = Settings(drive_final_folder_id="https://drive.google.com/drive/u/0/folders/1AbC_d-9?usp=sharing",
+                 drive_done_folder_id=" 1XyZ ", drive_failed_folder_id="https://drive.google.com/open?id=1Fail")
+    assert (s.drive_final_folder_id, s.drive_done_folder_id, s.drive_failed_folder_id) == ("1AbC_d-9", "1XyZ", "1Fail")
+
+
+def test_app_can_be_added_to_the_home_screen(web):
+    html = web.get("/").text
+    assert 'rel="manifest"' in html and 'rel="apple-touch-icon"' in html
+    manifest = web.get("/static/manifest.json").json()
+    assert manifest["display"] == "standalone"
+    for icon in [*manifest["icons"], {"src": "/static/icon-180.png"}]:
+        assert web.get(icon["src"]).headers["content-type"] == "image/png"

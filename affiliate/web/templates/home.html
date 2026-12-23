@@ -59,6 +59,17 @@
   {% endfor %}
 </ul>
 
+{% if drive %}
+<p class="drive-status drive-{{ drive.state }}" role="status">
+  <span class="dot" aria-hidden="true"></span>
+  {% if drive.state == "ok" %}Google Drive checked {{ drive.at | local }}{% if drive.new %} · {{ drive.new }} new {{ "video" if drive.new == 1 else "videos" }} added{% else %} · nothing new{% endif %}
+  {% elif drive.state == "error" %}Google Drive could not be read at {{ drive.at | local }}: {{ drive.error }}
+  {% elif drive.state == "waiting" %}Google Drive is connected. The first check runs within 15 minutes
+  {% else %}Google Drive status is unavailable right now
+  {% endif %}
+</p>
+{% endif %}
+
 <h2>Latest videos</h2>
 {% if recent %}
 <table class="list">

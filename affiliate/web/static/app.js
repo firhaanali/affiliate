@@ -132,6 +132,14 @@ const makeCombo = (combo, onChange) => {
   };
 };
 
+const pickForm = document.querySelector("form[data-pick-product]");
+if (pickForm) {
+  const select = pickForm.querySelector("select");
+  makeCombo(pickForm.querySelector("[data-combo]"), (sku) => { select.value = sku; });
+  pickForm.querySelector("[data-native-select]").hidden = true;
+  pickForm.querySelector("[data-combo]").hidden = false;
+}
+
 const uploadForm = document.querySelector("form[data-upload]");
 if (uploadForm) {
   const fileInput = uploadForm.querySelector("input[type=file]");

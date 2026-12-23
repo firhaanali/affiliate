@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     drive_done_folder_id: str = ""
     drive_music_folder_id: str = ""
     drive_failed_folder_id: str = ""
+    drive_pre_edited: bool = True
     drive_refresh_token: str = ""
 
     token_encryption_key: str = ""

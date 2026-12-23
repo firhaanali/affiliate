@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_combo.html" import product_combo %}
 {% block title %}Video #{{ video.id }}{% endblock %}
 {% block content %}
 <a class="back" href="/videos">Back to queue</a>
@@ -11,7 +12,20 @@
 <div class="detail">
   {% if has_cover %}<img class="frame" src="/videos/{{ video.id }}/cover" alt="Cover video #{{ video.id }}">{% else %}<span class="frame"></span>{% endif %}
   <div class="detail-body">
-    {% if video.status in ("awaiting_approval", "approved", "completed", "ready") or can_retry %}
+    {% if needs_product %}
+    <form method="post" action="/videos/{{ video.id }}/product" class="panel pick-product" data-pick-product>
+      <h2 id="pick-label" data-combo-opener>Which product is in this video?</h2>
+      <p class="muted">The product could not be recognised from the file name. Name files after the product, for example "Refi set rock.mp4", and it is picked automatically.</p>
+      <span class="select" data-native-select>
+        <select name="main_sku" aria-labelledby="pick-label">
+          <option value="">Choose product</option>
+          {% for p in choices %}<option value="{{ p.sku }}">{{ p.name }} · {{ p.sku }}{% if p.stock == 0 %} (sold out){% endif %}</option>{% endfor %}
+        </select>
+      </span>
+      {{ product_combo(choices, "pick-label", "pick-options") }}
+      <div class="row"><button class="primary">Save and continue</button></div>
+    </form>
+    {% elif video.status in ("awaiting_approval", "approved", "completed", "ready") or can_retry %}
     <div class="row">
       {% if video.status == "awaiting_approval" %}<a class="button primary" href="/videos/{{ video.id }}/review">Review video</a>{% endif %}
       {% if video.status in ("approved", "completed", "ready") %}<a class="button primary" href="/videos/{{ video.id }}/packs">Open upload packs</a>{% endif %}
@@ -21,6 +35,7 @@
 
     <section>
       <h2>Products</h2>
+      {% if not products %}<p class="muted">Not chosen yet</p>{% endif %}
       <ul class="plain">
         {% for sku, name in products %}
         <li><code>{{ sku }}</code> {% if name %}{{ name }}{% else %}<span class="error">Not in the product list yet. <a href="/products/new">Add it</a>, then retry</span>{% endif %}</li>

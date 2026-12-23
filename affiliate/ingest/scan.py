@@ -11,6 +11,7 @@ from db.models import Product, SourceType, Video, VideoStatus
 from db.session import get_session
 from affiliate.engine import dispatch_next
 from affiliate.ingest import drive
+from affiliate.products.catalog import guess_sku
 
 log = get_logger(__name__)
 
@@ -72,17 +73,15 @@ def _scan(target_folder: str, *, has_narration: bool) -> int:
             log.debug("Skipping already ingested file %s (md5=%s)", f.name, f.md5)
             continue
 
-        skus = parse_skus(f.name) or []
-        sku = skus[0] if skus else None
         suffix = Path(f.name).suffix
 
         with get_session() as session:
-            if skus:
-                for s in skus:
-                    if session.get(Product, s) is None:
-                        log.warning("Product SKU %r for file %r not found in products table", s, f.name)
-            else:
-                log.warning("File %r has unparseable SKU", f.name)
+            skus = [s for s in parse_skus(f.name) or [] if session.get(Product, s) is not None]
+            if not skus and (guessed := guess_sku(f.name, session.scalars(select(Product)).all())):
+                skus = [guessed]
+            if not skus:
+                log.warning("No product recognised in file name %r; choose it on the video page", f.name)
+            sku = skus[0] if skus else None
 
             video = Video(
                 drive_file_id=f.id,
@@ -92,6 +91,7 @@ def _scan(target_folder: str, *, has_narration: bool) -> int:
                 extra_skus=skus[1:],
                 file_name=f.name,
                 has_narration=has_narration,
+                pre_edited=settings.drive_pre_edited,
                 status=VideoStatus.discovered,
             )
             session.add(video)

@@ -76,7 +76,8 @@ def send_weekly_report(now: dt.datetime | None = None) -> dict[str, int]:
 
 
 def _video_line(video: Video, path: str) -> str:
-    return f"- #{video.id} {video.file_name} ({video.sku or '-'}){_link(path)}"
+    product = video.sku or "product not recognised, choose it on the video page"
+    return f"- #{video.id} {video.file_name} ({product}){_link(path)}"
 
 
 def daily_digest(session, now: dt.datetime) -> tuple[str, str] | None:

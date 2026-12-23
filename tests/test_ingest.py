@@ -309,6 +309,8 @@ def test_music_folder_videos_are_marked_without_narration(db_session, tmp_path, 
 def test_multi_product_file_stores_primary_and_extra_skus(db_session, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "media_dir", str(tmp_path))
     monkeypatch.setattr(settings, "drive_final_folder_id", "folder_test")
+    with db.session.get_session() as s:
+        s.add_all([Product(sku="SEPATU-01", name="Sepatu"), Product(sku="KAOSKAKI-02", name="Kaos Kaki")])
     fake_file = DriveFile(id="d2", name="sepatu-01+kaoskaki-02.mp4", md5="m2", size=1)
     monkeypatch.setattr("affiliate.ingest.drive.list_videos", lambda folder_id: [fake_file])
     monkeypatch.setattr("affiliate.ingest.drive.download", lambda file_id, dest: dest.write_bytes(b"v"))
@@ -317,3 +319,35 @@ def test_multi_product_file_stores_primary_and_extra_skus(db_session, tmp_path, 
     with db.session.get_session() as s:
         v = s.scalars(select(Video)).one()
         assert (v.sku, v.extra_skus) == ("SEPATU-01", ["KAOSKAKI-02"])
+
+
+def _scan_one(tmp_path, monkeypatch, name, products):
+    monkeypatch.setattr(settings, "media_dir", str(tmp_path))
+    monkeypatch.setattr(settings, "drive_final_folder_id", "folder_test")
+    with db.session.get_session() as s:
+        s.add_all(products)
+    fake_file = DriveFile(id="d9", name=name, md5="m9", size=1)
+    monkeypatch.setattr("affiliate.ingest.drive.list_videos", lambda folder_id: [fake_file])
+    monkeypatch.setattr("affiliate.ingest.drive.download", lambda file_id, dest: dest.write_bytes(b"v"))
+    monkeypatch.setattr("affiliate.ingest.scan.dispatch_next", lambda vid, status: None)
+    assert scan_folder() == 1
+    with db.session.get_session() as s:
+        return s.scalars(select(Video)).one()
+
+
+def test_product_is_guessed_from_a_natural_file_name(db_session, tmp_path, monkeypatch):
+    video = _scan_one(tmp_path, monkeypatch, "Refi set rock.mp4",
+                      [Product(sku="REFI", name="Refi One Set"), Product(sku="LUNA", name="Luna Dress")])
+    assert (video.sku, video.extra_skus) == ("REFI", [])
+    assert video.pre_edited is True
+
+
+def test_unknown_sku_name_falls_back_to_the_guess(db_session, tmp_path, monkeypatch):
+    video = _scan_one(tmp_path, monkeypatch, "refi-set.mp4", [Product(sku="REFI", name="Refi One Set")])
+    assert video.sku == "REFI"
+
+
+def test_unrecognised_file_waits_for_a_product_and_follows_the_edited_setting(db_session, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "drive_pre_edited", False)
+    video = _scan_one(tmp_path, monkeypatch, "IMG_2041.mp4", [Product(sku="REFI", name="Refi One Set")])
+    assert video.sku is None and video.pre_edited is False

@@ -11,7 +11,7 @@ from affiliate.engine import dispatch_next, retry_failed, retry_target
 from affiliate.ingest.local import MAX_UPLOAD_BYTES, UploadRejected, store_upload
 from affiliate.ingest.scan import MAX_PRODUCTS
 from affiliate.products import sales
-from affiliate.products.catalog import video_skus
+from affiliate.products.catalog import missing_skus, video_skus
 from affiliate.products.recommend import daily_picks
 from affiliate.publish.packs import waiting_for_upload
 from affiliate.status import get_video_detail
@@ -29,6 +29,7 @@ GROUPS = {
     "done": ("Done", ("completed", "closed")),
 }
 WORKING = set(GROUPS["working"][1])
+PICKABLE = (VideoStatus.discovered, VideoStatus.analyzed, VideoStatus.failed)
 
 
 def _products(session) -> list[Product]:
@@ -149,8 +150,37 @@ def video_detail(request: Request, video_id: int):
             (video.mute_audio, "Sound removed: add a sound in the app"),
         ) if on]
         impact = sales.video_impact(s, video) if sales.enabled() else None
+        needs_product = _needs_product(s, video)
+        choices = _products(s) if needs_product else []
     return page(request, "video.html", video=detail, products=products, can_retry=can_retry, has_cover=has_cover,
-                busy=detail["status"] in WORKING, modes=modes, visual=visual, impact=impact)
+                busy=detail["status"] in WORKING and not needs_product, modes=modes, visual=visual, impact=impact,
+                needs_product=needs_product, choices=choices)
+
+
+def _needs_product(session, video: Video) -> bool:
+    return video.status in PICKABLE and (not video.sku or bool(missing_skus(session, video)))
+
+
+@router.post("/videos/{video_id}/product")
+def set_product(video_id: int, main_sku: str = Form("")) -> RedirectResponse:
+    with get_session() as s:
+        video = s.get(Video, video_id)
+        if video is None:
+            raise HTTPException(status_code=404)
+        if not _needs_product(s, video):
+            return back(f"/videos/{video_id}", "product_locked")
+        if s.get(Product, main_sku.strip()) is None:
+            return back(f"/videos/{video_id}", "product_unknown")
+        video.sku = main_sku.strip()
+        video.extra_skus = [x for x in video.extra_skus or [] if x != video.sku and s.get(Product, x) is not None]
+        failed = video.status == VideoStatus.failed
+    if failed:
+        try:
+            retry_failed(video_id, by="web")
+        except Exception as exc:
+            log.error("video %s retry not queued: %s", video_id, exc)
+            return back(f"/videos/{video_id}", "queued_later")
+    return back(f"/videos/{video_id}", "product_set")
 
 
 @router.post("/videos/{video_id}/retry")

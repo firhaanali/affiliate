@@ -38,35 +38,43 @@ cp .env.example .env
 
 ---
 
-## Tahap 2: Google Cloud dan Google Drive (tempat video masuk)
+## Tahap 2: Google Drive (video masuk otomatis)
 
-- [ ] **2.1 Buat project**
-  Buka console.cloud.google.com, buat project baru bernama `Sebar`.
+Setiap 15 menit, folder `final` di Google Drive diperiksa. Video baru diunduh, produknya ditebak dari nama file, lalu diproses tanpa perlu membuka dashboard. Setelah selesai, file dipindah ke folder `done` atau `failed`.
 
-- [ ] **2.2 Aktifkan dua API**
-  Di menu **APIs & Services > Library**, cari lalu aktifkan:
-  - YouTube Data API v3
-  - Google Drive API
+- [ ] **2.1 Buat project Google Cloud**
+  Buka console.cloud.google.com, buat project baru (misalnya `affiliate`).
+
+- [ ] **2.2 Aktifkan Google Drive API**
+  Menu **APIs & Services > Library**, cari **Google Drive API**, klik **Enable**.
 
 - [ ] **2.3 Buat service account** (akun robot yang membaca Drive)
-  1. Menu **IAM & Admin > Service Accounts > Create service account**.
-  2. Setelah jadi, klik akunnya, buka tab **Keys > Add key > Create new key > JSON**.
-  3. File JSON terunduh. Simpan sebagai `credentials/drive_service_account.json`.
-  4. `.env` sudah berisi `DRIVE_SERVICE_ACCOUNT_FILE=credentials/drive_service_account.json`, tidak perlu diubah.
+  1. Menu **IAM & Admin > Service Accounts > Create service account**, beri nama bebas, lewati langkah peran.
+  2. Klik akunnya, tab **Keys > Add key > Create new key > JSON**.
+  3. Simpan file yang terunduh sebagai `credentials/drive_service_account.json` di folder project.
+  4. Di `.env`: `DRIVE_SERVICE_ACCOUNT_FILE=credentials/drive_service_account.json`.
 
-- [ ] **2.4 Buat 4 folder di Google Drive**
-  `final`, `raw`, `done`, `failed`. Buat juga subfolder `final/music` untuk video berlagu tanpa narasi (isi ID-nya di `DRIVE_MUSIC_FOLDER_ID`). Video di sana diproses tanpa subtitle, tanpa musik tambahan, tanpa logo, dan tidak dipotong.
-  Bagikan tiap folder ke email service account (ada di file JSON, field `client_email`) dengan peran **Editor**.
+- [ ] **2.4 Buat folder di Google Drive**
+  Buat folder `final`, `done`, dan `failed`. Kalau perlu, buat juga `music` untuk video tanpa suara bicara (isi ID-nya di `DRIVE_MUSIC_FOLDER_ID`). Bagikan **setiap folder** ke email service account (ada di file JSON, baris `client_email`) dengan peran **Editor**.
 
-- [ ] **2.5 Ambil ID folder**
-  Buka folder di browser. ID adalah bagian akhir alamat: `drive.google.com/drive/folders/`**`1AbCdEf...`**
-  Isi di `.env`:
+- [ ] **2.5 Isi ID folder di `.env`**
+  ID adalah bagian akhir alamat folder: `drive.google.com/drive/folders/`**`1AbCdEf...`**
   ```
   DRIVE_FINAL_FOLDER_ID=...
   DRIVE_DONE_FOLDER_ID=...
   DRIVE_FAILED_FOLDER_ID=...
+  DRIVE_PRE_EDITED=true
   ```
-  Folder `raw` belum dipakai sampai tahap berikutnya dari proyek.
+  `DRIVE_PRE_EDITED=true` (bawaan) berarti video di Drive sudah Anda edit, jadi teks, musik, dan warnanya dibiarkan. Isi `false` kalau yang diunggah video mentah.
+
+- [ ] **2.6 Beri nama file sesuai produk**
+  Nama produk di nama file cukup, misalnya `Refi set rock.mp4` → Refi One Set. SKU juga bisa: `REFI.mp4`, atau `REFI+LUNA.mp4` untuk dua produk. Kalau produknya tidak dikenali, video menunggu di dashboard dengan pertanyaan **Which product is in this video?** dan ikut tercantum di email harian.
+
+- [ ] **2.7 Nyalakan otomatis saat login Mac**
+  ```
+  scripts/autostart.sh on
+  ```
+  Layanan menyala sendiri setiap Anda login ke Mac, dan dinyalakan lagi dalam 10 menit kalau ada yang mati. Matikan dengan `scripts/autostart.sh off`. Video hanya diproses saat Mac tidak sleep; agar tetap jalan saat layar mati, aktifkan **Prevent automatic sleeping when the display is off** di System Settings > Battery > Options (saat dicolok charger).
 
 ---
 

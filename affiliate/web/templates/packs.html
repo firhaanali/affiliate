@@ -4,6 +4,7 @@
 <a class="back" href="/videos/{{ video.id }}">Back to video #{{ video.id }}</a>
 <h1>Upload packs for {{ video.file_name }}</h1>
 <p class="lead">Download the video, pick a sound in the app if you want one, paste the caption, link the products, then mark it as uploaded.</p>
+{% if video.cleaned %}<p class="muted mt-16">The video files were removed to save disk space. Captions and covers are kept.</p>{% endif %}
 {% if pending %}<p class="mt-16 auto" data-refresh="15"><span class="dot" aria-hidden="true"></span>Some packs are still being prepared; this page refreshes on its own</p>{% endif %}
 
 {% for item in items %}

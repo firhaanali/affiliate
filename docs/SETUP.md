@@ -233,7 +233,7 @@ Server membuat proses jalan terus walau Mac mati: video diproses, penjualan disi
   docker compose up -d --build
   docker compose ps
   ```
-  Service `migrate` jalan sekali (migrasi database dan aset), lalu `api`, `worker-heavy`, `worker-light`, dan `beat` menyala dan otomatis hidup lagi setelah server restart. Model Whisper diunduh sekali (sekitar 3 menit) ke volume `whisper-models`.
+  Service `migrate` jalan sekali (migrasi database dan aset), lalu `api`, `worker-heavy`, `worker-light`, `beat`, dan `watchdog` menyala dan otomatis hidup lagi setelah server restart. Model Whisper diunduh sekali (sekitar 3 menit) ke volume `whisper-models`.
 
 - [ ] **9.5 Buka dashboard lewat Tailscale**
   ```
@@ -244,6 +244,9 @@ Server membuat proses jalan terus walau Mac mati: video diproses, penjualan disi
 
 - [ ] **9.6 Email pengingat**
   Pakai Gmail: aktifkan verifikasi 2 langkah, buat **App Password** di myaccount.google.com/apppasswords, lalu isi `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER` (alamat Gmail), `SMTP_PASSWORD` (App Password), dan `EMAIL_TO` (boleh lebih dari satu, pisahkan dengan koma). Setiap pagi pukul 07.00 terkirim satu email: video yang perlu direview, siap diunggah, atau gagal, serta saran produk yang perlu dibuat videonya. Tidak ada email kalau tidak ada apa-apa. Setiap Senin terkirim laporan mingguan beserta dampak penjualan tiap video.
+
+- [ ] **9.6b Peringatan kesehatan dan pembersihan file**
+  Layanan `watchdog` memeriksa setiap 5 menit apakah penjadwal dan worker masih jalan, dan apakah disk sudah lebih dari 85% terisi. Kalau ada masalah, satu email peringatan terkirim (diulang paling sering sehari sekali), lalu satu email lagi saat masalahnya beres. Setiap pukul 04.00, file video asli dan file mp4 dari video yang sudah selesai lebih dari `MEDIA_RETENTION_DAYS` hari (bawaan 30) dihapus; cover, caption, dan riwayatnya tetap ada. Isi `MEDIA_RETENTION_DAYS=0` untuk menyimpan semuanya.
 
 - [ ] **9.7 Penjualan dari D'Busana**
   Buat akun dengan peran **viewer** di aplikasi sales D'Busana, lalu isi `SALES_API_USER` dan `SALES_API_PASSWORD`. Penjualan per produk disinkron setiap pagi pukul 05.45 untuk grafik di halaman produk, tabel "Sales after upload" di halaman video, dan saran video harian.

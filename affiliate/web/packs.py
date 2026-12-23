@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from db.models import EditPlan, Platform, Video, VideoStatus
 from db.session import get_session
+from affiliate.cleanup import cleaned
 from affiliate.products.catalog import video_products
 from affiliate.publish import packs
 from affiliate.web.common import back, page
@@ -40,7 +41,7 @@ def show_packs(request: Request, video_id: int):
                 "has_video": (folder / f"{tag}.mp4").is_file(),
                 "has_cover": (folder / f"{tag}_cover.jpg").is_file(),
             })
-        data = {"id": video.id, "file_name": video.file_name}
+        data = {"id": video.id, "file_name": video.file_name, "cleaned": cleaned(s, video.id)}
     pending = any(not item["exported"] for item in items)
     return page(request, "packs.html", video=data, items=items, pending=pending)
 

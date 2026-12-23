@@ -14,6 +14,7 @@ procs() {
     echo "poll|$PY -m scripts.telegram_poll"
   fi
   echo "web|$PY -m uvicorn app:app --host 127.0.0.1 --port $WEB_PORT"
+  echo "watchdog|$PY -m scripts.watchdog"
 }
 
 alive() { [ -f ".run/$1.pid" ] && kill -0 "$(cat ".run/$1.pid")" 2>/dev/null; }

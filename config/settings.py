@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     email_from: str = ""
     email_to: str = ""
     dashboard_url: str = ""
+    media_retention_days: int = 30
 
     database_url: str = "postgresql+psycopg2://localhost:5432/affiliate"
     redis_url: str = "redis://localhost:6379/1"

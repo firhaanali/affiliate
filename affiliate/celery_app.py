@@ -29,6 +29,8 @@ def beat_schedule(auto_publish: bool) -> dict:
         "send-alerts": {"task": "affiliate.send_alerts", "schedule": 60.0},
         "export-packs": {"task": "affiliate.export_packs", "schedule": 300.0},
         "weekly-report": {"task": "affiliate.weekly_report", "schedule": crontab(hour=8, minute=0, day_of_week="mon")},
+        "clean-media": {"task": "affiliate.clean_media", "schedule": crontab(hour=4, minute=0)},
+        "heartbeat": {"task": "affiliate.heartbeat", "schedule": 300.0},
     }
     if settings.catalog_api_url.strip():
         schedule["sync-catalog"] = {"task": "affiliate.sync_catalog", "schedule": crontab(hour=5, minute=30)}
@@ -191,6 +193,20 @@ def send_daily_digest() -> bool:
     from affiliate.report import send_daily_digest as run
 
     return run()
+
+
+@celery_app.task(name="affiliate.clean_media")
+def clean_media() -> int:
+    from affiliate.cleanup import clean_old_media
+
+    return clean_old_media()
+
+
+@celery_app.task(name="affiliate.heartbeat")
+def heartbeat() -> None:
+    from affiliate.health import record_heartbeat
+
+    record_heartbeat()
 
 
 @celery_app.task(name="affiliate.weekly_report")

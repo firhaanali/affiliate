@@ -36,7 +36,7 @@ QC_LABELS = {"pending": "Pending", "passed": "Passed", "failed": "Failed"}
 STEP_LABELS = {
     "analyze": "Transcript", "plan": "Edit plan", "replan": "New edit plan", "render": "Render",
     "qc": "Quality check", "rerender": "Render again", "approval": "Review decision", "retry": "Retry",
-    "pack": "Upload pack", "uploaded": "Marked uploaded", "publish": "Publish",
+    "pack": "Upload pack", "cleanup": "Files cleaned up", "uploaded": "Marked uploaded", "publish": "Publish",
     **{f"{key}_pack": f"{label} pack" for key, label in PLATFORM_LABELS.items()},
 }
 EVENT_STATUS_LABELS = {"succeeded": "succeeded", "done": "done", "failed": "failed"}

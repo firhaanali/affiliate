@@ -90,6 +90,10 @@ services:
     <<: *app
     command: celery -A affiliate.celery_app beat --loglevel=info --schedule /tmp/celerybeat-schedule
 
+  watchdog:
+    <<: *app
+    command: python -m scripts.watchdog
+
 volumes:
   pgdata:
   media:

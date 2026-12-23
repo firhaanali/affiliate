@@ -10,6 +10,7 @@ from db.session import get_session
 from affiliate.engine import dispatch_next, retry_failed, retry_target
 from affiliate.ingest.local import MAX_UPLOAD_BYTES, UploadRejected, store_upload
 from affiliate.ingest.scan import MAX_PRODUCTS
+from affiliate.products import sales
 from affiliate.products.catalog import video_skus
 from affiliate.products.recommend import daily_picks
 from affiliate.publish.packs import waiting_for_upload
@@ -147,8 +148,9 @@ def video_detail(request: Request, video_id: int):
             (video.pre_edited, "Already edited: text, music, and colors kept"),
             (video.mute_audio, "Sound removed: add a sound in the app"),
         ) if on]
+        impact = sales.video_impact(s, video) if sales.enabled() else None
     return page(request, "video.html", video=detail, products=products, can_retry=can_retry, has_cover=has_cover,
-                busy=detail["status"] in WORKING, modes=modes, visual=visual)
+                busy=detail["status"] in WORKING, modes=modes, visual=visual, impact=impact)
 
 
 @router.post("/videos/{video_id}/retry")

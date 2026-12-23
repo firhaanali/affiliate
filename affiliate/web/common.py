@@ -50,6 +50,7 @@ MESSAGES = {
     "products_imported": "CSV imported",
     "catalog_synced": "D'Busana products synced",
     "catalog_failed": "Sync failed: the D'Busana catalog could not be reached. Try again in a moment.",
+    "sales_failed": "Products synced, but sales could not be read. Check SALES_API_USER and SALES_API_PASSWORD in .env.",
     "catalog_off": "Set CATALOG_API_URL in .env to pull D'Busana products",
     "synced_readonly": "This product comes from D'Busana; change it in the store, then sync",
     "uploaded": "Video uploaded and processing started",

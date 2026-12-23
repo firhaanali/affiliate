@@ -14,7 +14,7 @@ from config.logging_config import get_logger
 from db.models import Product, Video
 from db.session import get_session
 from affiliate.ingest.scan import normalize_sku
-from affiliate.products import dbusana
+from affiliate.products import dbusana, sales
 from affiliate.products.catalog import video_skus
 from affiliate.products.recommend import daily_picks
 from affiliate.products.sync import parse_price, parse_url, sync_products
@@ -66,9 +66,9 @@ def _list_page(request: Request, status_code: int = 200, import_error: str | Non
 
 
 def _form(request: Request, product: dict | None, errors: dict | None = None, *, is_new: bool, status_code=200,
-          videos: list | None = None, pick_reasons: list | None = None):
+          videos: list | None = None, pick_reasons: list | None = None, chart: dict | None = None):
     return page(request, "product_form.html", status_code=status_code, product=product or {}, errors=errors or {},
-                is_new=is_new, videos=videos or [], pick_reasons=pick_reasons)
+                is_new=is_new, videos=videos or [], pick_reasons=pick_reasons, chart=chart)
 
 
 def _product_videos(session, sku: str) -> list[dict]:
@@ -93,6 +93,12 @@ def sync_catalog():
     except Exception as exc:
         log.error("catalog sync failed: %s", exc)
         return back("/products", "catalog_failed")
+    if sales.enabled():
+        try:
+            sales.sync_sales()
+        except Exception as exc:
+            log.error("sales sync failed: %s", exc)
+            return back("/products", "sales_failed")
     return back("/products", "catalog_synced")
 
 
@@ -154,8 +160,12 @@ def edit_product(request: Request, sku: str):
                 "stock": product.stock, "sold_90d": product.sold_90d, "price_now": product.price_now,
                 "discount_pct": product.discount_pct}
         videos = _product_videos(s, sku)
+        chart = None
+        if product.catalog_slug and sales.enabled():
+            ids = [v.id for v in s.scalars(select(Video)) if sku in video_skus(v)]
+            chart = sales.sales_chart(s, sku, ids)
         pick_reasons = next((x["reasons"] for x in daily_picks(s) if x["product"].sku == sku), None)
-    return _form(request, data, is_new=False, videos=videos, pick_reasons=pick_reasons)
+    return _form(request, data, is_new=False, videos=videos, pick_reasons=pick_reasons, chart=chart)
 
 
 @router.post("/{sku}")

@@ -6,6 +6,7 @@ import enum
 from sqlalchemy import (
     JSON,
     Boolean,
+    Date,
     DateTime,
     Enum,
     Float,
@@ -202,6 +203,13 @@ class Product(Base):
     listed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+
+class ProductSale(Base):
+    __tablename__ = "product_sales"
+
+    sku: Mapped[str] = mapped_column(String(64), ForeignKey("products.sku", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[dt.date] = mapped_column(Date, primary_key=True)
+    units: Mapped[int] = mapped_column(Integer)
 class Asset(Base):
     __tablename__ = "assets"
 

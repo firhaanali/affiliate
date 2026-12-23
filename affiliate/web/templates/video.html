@@ -42,6 +42,27 @@
     </section>
     {% endif %}
 
+    {% if impact %}
+    <section>
+      <h2>Sales after upload</h2>
+      {% if impact.days %}
+      <table class="list">
+        <thead><tr><th>Product</th><th class="num">{{ impact.days }} {{ "day" if impact.days == 1 else "days" }} before</th><th class="num">{{ impact.days }} {{ "day" if impact.days == 1 else "days" }} after</th><th class="num">Change</th></tr></thead>
+        <tbody>
+        {% for p in impact.products %}
+        {% set diff = p.after - p.before %}
+        <tr><td>{{ p.name }}</td><td class="num">{{ p.before | number }}</td><td class="num">{{ p.after | number }}</td>
+            <td class="num {{ 'up' if diff > 0 else 'down' if diff < 0 else 'muted' }}">{{ "+" if diff > 0 else "" }}{{ diff | number }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="meta mt-8">Units sold on every marketplace, first marked uploaded {{ impact.uploaded_on.strftime("%d/%m") }}. Promos and other videos move sales too.</p>
+      {% else %}
+      <p class="muted">Marked uploaded today. The comparison starts tomorrow, once a full day of sales is in.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
     {% if video.renders %}
     <section>
       <h2>Render</h2>

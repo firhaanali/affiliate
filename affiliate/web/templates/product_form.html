@@ -33,7 +33,7 @@
       {% if product.image_url %}<img src="{{ product.image_url }}" alt="" width="96" height="128" referrerpolicy="no-referrer">{% endif %}
       <div>
         <h1>{{ product.name }}</h1>
-        <p class="lead">{{ product.full_name }}</p>
+        {% if product.full_name %}<p class="lead">{{ product.full_name }}</p>{% endif %}
       </div>
     </div>
     <dl class="facts">
@@ -43,6 +43,23 @@
       <div><dt>Stock</dt><dd>{{ product.stock | number }}</dd></div>
       <div><dt>Sold in 90 days</dt><dd>{{ product.sold_90d | number }}</dd></div>
     </dl>
+    {% if chart %}
+    <section class="sales mt-24" aria-label="Units sold in the last 30 days">
+      <div class="sales-head"><h2>Sold in the last 30 days</h2><span class="sales-total">{{ chart.total | number }}</span></div>
+      {% if chart.total %}
+      <svg class="sales-bars" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Units sold per day">
+        {% for b in chart.bars %}
+        {% set h = [b.units / chart.peak * 92, 1.5] | max %}
+        <rect class="{{ 'upload' if b.upload else '' }}" x="{{ loop.index0 * 10 + 1 }}" y="{{ 92 - h }}" width="8" height="{{ h | round(2) }}" rx="1"><title>{{ b.day.strftime('%d/%m') }}: {{ b.units }}{{ ', video uploaded' if b.upload else '' }}</title></rect>
+        {% if b.upload %}<rect class="mark" x="{{ loop.index0 * 10 + 3.5 }}" y="96" width="3" height="3" rx="1.5"></rect>{% endif %}
+        {% endfor %}
+      </svg>
+      <div class="sales-axis meta"><span>{{ chart.bars[0].day.strftime("%d/%m") }}</span><span><i class="sales-key"></i> Video uploaded</span><span>{{ chart.bars[-1].day.strftime("%d/%m") }}</span></div>
+      {% else %}
+      <p class="muted">No sales in the last 30 days</p>
+      {% endif %}
+    </section>
+    {% endif %}
     <ul class="plain mt-24">
       {% for platform, url in product.links.items() %}
       <li class="link-row"><span class="muted">{{ "TikTok" if platform == "tiktok" else "Shopee" }}</span> <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ url }}</a></li>

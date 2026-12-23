@@ -49,6 +49,8 @@ class Settings(BaseSettings):
     session_secret: str = ""
     web_port: int = 8000
     catalog_api_url: str = ""
+    sales_api_user: str = ""
+    sales_api_password: str = ""
 
     database_url: str = "postgresql+psycopg2://localhost:5432/affiliate"
     redis_url: str = "redis://localhost:6379/1"

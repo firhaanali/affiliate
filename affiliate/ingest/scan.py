@@ -33,13 +33,6 @@ def normalize_sku(raw: str) -> str | None:
     return sku if SKU_PATTERN.match(sku) else None
 
 
-def parse_sku(file_name: str) -> str | None:
-    stem = Path(file_name).stem.strip().upper()
-    if not SKU_PATTERN.match(stem):
-        return None
-    return stem
-
-
 def scan_folder(folder_id: str | None = None) -> int:
     if folder_id:
         return _scan(folder_id, has_narration=True)

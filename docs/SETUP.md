@@ -142,8 +142,11 @@ Nilai-nilai ini tidak diambil dari layanan mana pun. Buat di terminal, lalu sali
 - [ ] **6.4 `DASHBOARD_PASSWORD`** (password dashboard web)
   Perintah sama dengan 6.2, atau password panjang buatan sendiri. Kosongkan untuk mematikan dashboard.
 
-- [ ] **6.5 `CATALOG_API_URL`** (alamat backend D'Busana)
-  Alamat backend sales-etl tanpa `/` di akhir. Produk diambil dari katalog publiknya (`/catalog/products`, tanpa login) setiap pagi pukul 05.30 dan lewat tombol **Sinkron sekarang**. Kosongkan kalau semua produk diisi manual.
+- [ ] **6.5 `SESSION_SECRET`** (kunci sesi login dashboard)
+  Perintah sama dengan 6.2. Login berlaku 7 hari; ganti nilai ini (atau password dashboard) untuk mengeluarkan semua perangkat yang sedang login.
+
+- [ ] **6.6 `CATALOG_API_URL`** (alamat backend D'Busana)
+  Alamat backend sales-etl tanpa `/` di akhir. Produk diambil dari katalog publiknya (`/catalog/products`, tanpa login) setiap pagi pukul 05.30; kalau Telegram aktif, saran video hari ini dikirim pukul 07.00 dan lewat tombol **Sinkron sekarang**. Kosongkan kalau semua produk diisi manual.
 
 ---
 
@@ -203,7 +206,7 @@ Semua file ini ditaruh di folder `assets/` di proyek.
   Butuh mesin dengan Docker, alamat **HTTPS publik** (untuk webhook Telegram), dan CPU yang cukup (render sekitar 1 menit per video).
 
 - [ ] **9.2 `.env` untuk Docker**
-  Pakai `.env` yang sama. Alamat database dan Redis untuk Docker sudah diatur di `docker-compose.yml`, jadi tidak perlu diubah.
+  Pakai `.env` yang sama, ditambah `POSTGRES_PASSWORD` (perintah sama dengan 6.2) untuk database di dalam Docker. Alamat database dan Redis untuk Docker sudah diatur di `docker-compose.yml`; compose menolak berjalan kalau `POSTGRES_PASSWORD` kosong.
 
 - [ ] **9.3 Jalankan**
   ```
@@ -232,7 +235,7 @@ Tahap 1, 2, 3, dan 4 dulu. Tahap 5 (Instagram) dikerjakan paralel karena persetu
 
 Semua pekerjaan harian bisa dilakukan dari browser di laptop yang menjalankan layanan. Telegram tetap mengirim notifikasi dan tombol persetujuan; keduanya memakai data yang sama, jadi keputusan di satu tempat langsung berlaku di tempat lain.
 
-1. Isi `DASHBOARD_PASSWORD` (langkah 6.4), lalu jalankan `scripts/run.sh start` (atau `docker compose up -d`).
+1. Isi `DASHBOARD_PASSWORD` dan `SESSION_SECRET` (langkah 6.4 dan 6.5), lalu jalankan `scripts/run.sh start` (atau `docker compose up -d`).
 2. Buka `http://localhost:8000` dan masuk dengan password tersebut. Kalau port 8000 dipakai aplikasi lain, isi `WEB_PORT` di `.env` (misalnya `8100`) lalu buka port itu.
 
 Telegram dan Google Drive boleh dikosongkan: tanpa keduanya, video diunggah lewat menu **Upload** dan semua review serta paket ada di dashboard. Cek dengan `python -m scripts.preflight`.

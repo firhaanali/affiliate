@@ -96,3 +96,17 @@ def test_user_text_is_escaped(web):
     web.post("/products/new", data={"sku": "X-1", "name": "<script>alert(1)</script>", "price": ""})
     html = web.get("/products").text
     assert "<script>alert(1)</script>" not in html and "&lt;script&gt;" in html
+
+
+def test_security_headers_and_no_public_api_docs(web_env):
+    client = TestClient(app)
+    response = client.get("/login")
+    assert response.headers["x-frame-options"] == "DENY"
+    assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
+    assert client.get("/docs").status_code == 404 and client.get("/openapi.json").status_code == 404
+
+
+def test_rotating_the_session_secret_logs_everyone_out(web, monkeypatch):
+    assert web.get("/").status_code == 200
+    monkeypatch.setattr(settings, "session_secret", "rotated")
+    assert web.get("/").headers["location"] == "/login"

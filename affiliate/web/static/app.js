@@ -50,3 +50,30 @@ if (uploadForm) {
     xhr.send(new FormData(uploadForm));
   });
 }
+
+const extras = document.querySelector("[data-extras]");
+if (extras) {
+  const max = Number(extras.dataset.max);
+  const boxes = [...extras.querySelectorAll("input[type=checkbox]")];
+  const count = extras.querySelector("[data-count]");
+  const main = document.getElementById("main_sku");
+  const sync = () => {
+    const checked = boxes.filter((b) => b.checked && b.value !== main.value).length;
+    boxes.forEach((b) => {
+      const isMain = b.value === main.value;
+      if (isMain) b.checked = false;
+      b.disabled = isMain || (!b.checked && checked >= max);
+    });
+    count.textContent = checked ? `(${checked} dari maksimal ${max})` : `(maksimal ${max})`;
+  };
+  extras.querySelector("[data-filter]").addEventListener("input", (event) => {
+    const query = event.target.value.trim().toLowerCase();
+    extras.querySelectorAll("[data-name]").forEach((row) => {
+      const checked = row.querySelector("input").checked;
+      row.hidden = query !== "" && !checked && !row.dataset.name.includes(query);
+    });
+  });
+  extras.addEventListener("change", sync);
+  main.addEventListener("change", sync);
+  sync();
+}

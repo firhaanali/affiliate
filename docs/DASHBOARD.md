@@ -1,6 +1,6 @@
 # Rencana Dashboard Web
 
-Status: tahap 0–7 selesai · 2026-12-23
+Status: tahap 0–7 selesai, ditambah sinkron produk D'Busana, rekomendasi harian, dan audit keamanan · 2026-12-23
 
 ## Tujuan
 
@@ -44,6 +44,19 @@ Setiap tahap: kode + tes, `ruff` dan `pytest` hijau, commit terpisah, push, cek 
 | Medium | Setelah disetujui, paket baru dibuat oleh jadwal 5 menit | Ekspor paket langsung dijalankan setelah persetujuan (Telegram maupun web); jadwal tetap sebagai cadangan |
 | Medium | Port API di Docker terbuka ke semua jaringan | Diikat ke `127.0.0.1` |
 | Low | Link produk di CSV tidak divalidasi | Hanya `http(s)://`, maksimal 500 karakter; nama produk maksimal 200 karakter |
+
+## Audit keamanan dan kerapian (2026-12-23)
+
+| Prioritas | Temuan | Perbaikan |
+| --- | --- | --- |
+| High | starlette, Pillow, cryptography, dan python-dotenv punya CVE yang diketahui | FastAPI 0.168.4 / starlette 1.11.2, Pillow 13, cryptography 51, python-dotenv 1.2.4; venv lokal pindah ke Python 3.11 seperti Docker dan CI |
+| Medium | Script tak terpakai membaca `DATABASE_URL` produksi proyek lain | Dihapus |
+| Medium | Sesi login 30 hari dan tidak bisa dicabut | 7 hari, ditandatangani dengan `SESSION_SECRET` + password; ganti salah satunya untuk mengeluarkan semua sesi. Cookie `Secure` saat HTTPS |
+| Medium | Halaman Upload menampilkan semua produk sebagai checkbox, batas 4 produk baru dicek setelah video terkirim | Pilihan dengan pencarian, saran hari ini di atas, produk stok habis di bawah, batas dicek di browser |
+| Low | `/docs` dan `/openapi.json` terbuka, tanpa header keamanan | Dimatikan; CSP, X-Frame-Options, nosniff, Referrer-Policy |
+| Low | Kredensial database tertulis di kode dan compose | Default tanpa kredensial; compose memakai `POSTGRES_PASSWORD` dari `.env` |
+| Low | Video gagal menahan produk dari rekomendasi selama 14 hari | Video gagal diabaikan |
+| Low | Kode mati dan tidak rapi (`parse_sku`, konstanta Instagram, `except: pass`, MD5 tanpa tanda) | Dibersihkan |
 
 ## Di luar cakupan
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from config.settings import settings
 
-TITLE = "Tes koneksi Sebar"
+TITLE = "Tes koneksi Affiliate"
 BODY = "Video uji koneksi otomatis."
 TAGS = ["#affiliate", "#tes", "#uji"]
 

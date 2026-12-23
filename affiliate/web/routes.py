@@ -31,7 +31,7 @@ def login(request: Request, password: str = Form("")):
         return page(request, "login.html", status_code=401, error="Password salah.")
     response = RedirectResponse("/", status_code=303)
     response.set_cookie(auth.COOKIE, auth.new_session(), max_age=auth.MAX_AGE_S,
-                        httponly=True, samesite="strict")
+                        httponly=True, samesite="strict", secure=request.url.scheme == "https")
     return response
 
 

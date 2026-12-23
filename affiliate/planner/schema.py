@@ -196,5 +196,9 @@ def validate_plan(
     return plan
 
 
+def format_count(value: float) -> str:
+    return f"{int(value):,}".replace(",", ".")
+
+
 def format_price(price: float) -> str:
-    return "Rp" + f"{int(price):,}".replace(",", ".")
+    return "Rp" + format_count(price)

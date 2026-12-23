@@ -4,7 +4,7 @@ x-app: &app
     - path: .env
       required: false
   environment:
-    DATABASE_URL: postgresql+psycopg2://sebar:sebar@db:5432/affiliate
+    DATABASE_URL: postgresql+psycopg2://affiliate:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/affiliate
     REDIS_URL: redis://redis:6379/1
     HF_HUB_DISABLE_XET: "1"
   volumes:
@@ -22,13 +22,13 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: sebar
-      POSTGRES_PASSWORD: sebar
+      POSTGRES_USER: affiliate
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: affiliate
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sebar -d affiliate"]
+      test: ["CMD-SHELL", "pg_isready -U affiliate -d affiliate"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -48,7 +48,7 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: postgresql+psycopg2://sebar:sebar@db:5432/affiliate
+      DATABASE_URL: postgresql+psycopg2://affiliate:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/affiliate
     command: sh -c "alembic upgrade head && python -m affiliate.assets_sync"
     depends_on:
       db:

@@ -20,12 +20,12 @@
   {% for p in products %}
     <tr>
       <td><div class="product-cell">
-        {% if p.image_url %}<img src="{{ p.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="ph"></span>{% endif %}
+        {% if p.image_url %}<img src="{{ p.image_url }}" alt="" width="40" height="53" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="ph"></span>{% endif %}
         <div><a href="/products/{{ p.sku }}">{{ p.name }}</a><small>{{ p.sku }}{% if not p.catalog_slug %} · manual{% endif %}</small></div>
       </div></td>
       <td class="num">{% if p.price_now %}{{ p.price_now | rupiah }}{% if p.discount_pct %} <small class="muted">−{{ p.discount_pct }}%</small>{% endif %}{% elif p.price %}{{ p.price | rupiah }}{% else %}<span class="muted">-</span>{% endif %}</td>
-      <td class="num" data-label="Stok">{{ p.stock if p.stock is not none else "-" }}</td>
-      <td class="num" data-label="Terjual">{{ p.sold_90d if p.sold_90d is not none else "-" }}</td>
+      <td class="num" data-label="Stok">{{ p.stock | number }}</td>
+      <td class="num" data-label="Terjual">{{ p.sold_90d | number }}</td>
       <td class="num" data-label="Video">{{ usage.get(p.sku, 0) }}</td>
       <td>
         {% if not p.catalog_slug and not usage.get(p.sku) %}

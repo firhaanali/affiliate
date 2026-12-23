@@ -13,15 +13,24 @@
   <label for="main_sku">Produk utama</label>
   <select id="main_sku" name="main_sku" required>
     <option value="">Pilih produk</option>
-    {% for p in products %}<option value="{{ p.sku }}" {% if p.sku == chosen %}selected{% endif %}>{{ p.name }} ({{ p.sku }})</option>{% endfor %}
+    {% macro option(p) %}<option value="{{ p.sku }}" {% if p.sku == chosen %}selected{% endif %}>{{ p.name }} · {{ p.sku }}{% if p.stock == 0 %} (stok habis){% endif %}</option>{% endmacro %}
+    {% if suggested %}
+    <optgroup label="Disarankan hari ini">{% for p in suggested %}{{ option(p) }}{% endfor %}</optgroup>
+    <optgroup label="Semua produk">{% for p in products %}{{ option(p) }}{% endfor %}</optgroup>
+    {% else %}
+    {% for p in products %}{{ option(p) }}{% endfor %}
+    {% endif %}
   </select>
 
   {% if products|length > 1 %}
-  <fieldset class="picks">
-    <legend>Produk lain di video ini (maksimal 4)</legend>
-    {% for p in products %}
-    <label class="pick"><input type="checkbox" name="extra_skus" value="{{ p.sku }}"> {{ p.name }}</label>
-    {% endfor %}
+  <fieldset class="picks" data-extras data-max="{{ max_extra }}">
+    <legend>Produk lain di video ini <span class="muted" data-count>(maksimal {{ max_extra }})</span></legend>
+    <input type="search" placeholder="Cari produk" aria-label="Cari produk lain" data-filter>
+    <div class="pick-scroll">
+      {% for p in products %}
+      <label class="pick" data-name="{{ (p.name ~ ' ' ~ p.sku) | lower }}"><input type="checkbox" name="extra_skus" value="{{ p.sku }}"> {{ p.name }}{% if p.stock == 0 %} <span class="muted">(stok habis)</span>{% endif %}</label>
+      {% endfor %}
+    </div>
   </fieldset>
   {% endif %}
 

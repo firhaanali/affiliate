@@ -45,7 +45,7 @@ def store_upload(stream: BinaryIO, file_name: str, skus: list[str], *, has_narra
         raise UploadRejected("Pilih 1 sampai 5 produk.")
 
     part = incoming_dir() / f".upload-{uuid.uuid4().hex}.part"
-    digest = hashlib.md5()
+    digest = hashlib.md5(usedforsecurity=False)
     size = 0
     try:
         with open(part, "wb") as out:

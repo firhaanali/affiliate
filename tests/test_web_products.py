@@ -121,3 +121,15 @@ def test_home_recommends_products_and_upload_preselects(web):
     html = web.get("/").text
     assert "Video yang dibuat hari ini" in html and "/upload?sku=CELLIE" in html and "Terjual 12 dalam 90 hari" in html
     assert '<option value="CELLIE" selected>' in web.get("/upload?sku=CELLIE").text
+
+
+def test_upload_lists_suggestions_first_and_sold_out_products_last(web):
+    _synced()
+    with get_session() as s:
+        s.add(Product(sku="AORA", name="AORA Oneset", catalog_slug="aora", stock=0))
+        s.add(Product(sku="BELLA", name="bella dress", price=None))
+    html = web.get("/upload").text
+    assert html.index('label="Disarankan hari ini"') < html.index('label="Semua produk"')
+    names = [x.split('data-name="')[1].split('"')[0] for x in html.split("<label class=\"pick\"")[1:-1]]
+    assert names == ["bella dress bella", "cellie pants linen cellie", "aora oneset aora"]
+    assert "AORA Oneset · AORA (stok habis)" in html and 'data-max="4"' in html

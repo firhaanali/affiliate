@@ -12,7 +12,7 @@
   <ol class="pick-list">
     {% for p in picks %}
     <li class="pick-card">
-      {% if p.image_url %}<img src="{{ p.image_url }}" alt="" referrerpolicy="no-referrer">{% else %}<span class="ph"></span>{% endif %}
+      {% if p.image_url %}<img src="{{ p.image_url }}" alt="" width="88" height="117" referrerpolicy="no-referrer">{% else %}<span class="ph"></span>{% endif %}
       <div class="pick-body">
         <h3><span class="rank">{{ loop.index }}</span>{{ p.name }}</h3>
         <ul class="reasons">{% for r in p.reasons %}<li>{{ r }}</li>{% endfor %}</ul>

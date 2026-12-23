@@ -1,8 +1,11 @@
+from fastapi.testclient import TestClient
+
 from app import app
 
 
 def test_app_has_health_route():
-    assert "/health" in {r.path for r in app.routes}
+    response = TestClient(app).get("/health")
+    assert response.status_code == 200 and response.json()["status"] == "ok"
 
 
 def test_http_client_loggers_do_not_log_request_urls():

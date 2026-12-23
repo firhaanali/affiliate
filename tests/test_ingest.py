@@ -11,7 +11,7 @@ import db.session
 from db.models import Base, Product, SourceType, Video, VideoStatus
 from affiliate.celery_app import scan_drive
 from affiliate.ingest.drive import DriveFile, download
-from affiliate.ingest.scan import parse_sku, parse_skus, scan_folder
+from affiliate.ingest.scan import parse_skus, scan_folder
 
 
 @pytest.fixture()
@@ -37,18 +37,18 @@ def test_parse_skus_multiple_products():
     assert parse_skus("+".join(f"S{i}" for i in range(6)) + ".mp4") is None
 
 
-def test_parse_sku_cases():
-    assert parse_sku("GMS-ALYA-01.mp4") == "GMS-ALYA-01"
-    assert parse_sku("gms-alya-01.mp4") == "GMS-ALYA-01"
-    assert parse_sku("  gms-alya-01.mp4  ") == "GMS-ALYA-01"
-    assert parse_sku("GMS ALYA.mp4") is None
-    assert parse_sku("A" * 65 + ".mp4") is None
-    assert parse_sku("A" * 64 + ".mp4") == "A" * 64
-    assert parse_sku(".mp4") is None
-    assert parse_sku("") is None
-    assert parse_sku("-GMS.mp4") is None
-    assert parse_sku("_GMS.mp4") is None
-    assert parse_sku("GMS_ALYA-01.MP4") == "GMS_ALYA-01"
+def test_parse_skus_single_product_cases():
+    assert parse_skus("GMS-ALYA-01.mp4") == ["GMS-ALYA-01"]
+    assert parse_skus("gms-alya-01.mp4") == ["GMS-ALYA-01"]
+    assert parse_skus("  gms-alya-01.mp4  ") == ["GMS-ALYA-01"]
+    assert parse_skus("GMS ALYA.mp4") is None
+    assert parse_skus("A" * 65 + ".mp4") is None
+    assert parse_skus("A" * 64 + ".mp4") == ["A" * 64]
+    assert parse_skus(".mp4") is None
+    assert parse_skus("") is None
+    assert parse_skus("-GMS.mp4") is None
+    assert parse_skus("_GMS.mp4") is None
+    assert parse_skus("GMS_ALYA-01.MP4") == ["GMS_ALYA-01"]
 
 
 def test_new_file_creates_one_video_and_dispatches(db_session, tmp_path, monkeypatch):

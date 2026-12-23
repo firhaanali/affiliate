@@ -9,11 +9,11 @@ from fastapi import HTTPException, Request
 from config.settings import settings
 
 COOKIE = "affiliate_session"
-MAX_AGE_S = 30 * 24 * 3600
+MAX_AGE_S = 7 * 24 * 3600
 
 
 def _sign(expires: int) -> str:
-    key = settings.dashboard_password.encode()
+    key = f"{settings.session_secret}:{settings.dashboard_password}".encode()
     return hmac.new(key, f"session:{expires}".encode(), hashlib.sha256).hexdigest()
 
 

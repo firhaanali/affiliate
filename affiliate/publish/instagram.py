@@ -17,8 +17,6 @@ from affiliate.security.tokens import load_account, save_account
 log = get_logger(__name__)
 
 GRAPH_VERSION = "v26.0"
-GRAPH_BASE_URL = f"https://graph.facebook.com/{GRAPH_VERSION}"
-RUPLOAD_BASE_URL = f"https://rupload.facebook.com/ig-api-upload/{GRAPH_VERSION}"
 TOKEN_REFRESH_URL = "https://graph.instagram.com/refresh_access_token"
 
 MAX_POLL_TIME_S = 300
@@ -26,6 +24,13 @@ POLL_INTERVAL_S = 5.0
 MAX_CAPTION_LEN = 2200
 UPLOAD_HOST = "rupload.facebook.com"
 _ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def _stored_token() -> str | None:
+    try:
+        return load_account(Platform.instagram)[1]
+    except Exception:
+        return None
 
 
 def _sanitize(text: str, token: str | None = None) -> str:
@@ -37,12 +42,9 @@ def _sanitize(text: str, token: str | None = None) -> str:
     if settings.instagram_app_id:
         tokens_to_sanitize.add(settings.instagram_app_id)
 
-    try:
-        _, loaded_tok, _ = load_account(Platform.instagram)
-        if loaded_tok:
-            tokens_to_sanitize.add(loaded_tok)
-    except Exception:
-        pass
+    loaded_tok = _stored_token()
+    if loaded_tok:
+        tokens_to_sanitize.add(loaded_tok)
 
     for tok in tokens_to_sanitize:
         if tok:
@@ -103,8 +105,8 @@ def _map_api_error(exc: Exception, token: str | None = None) -> PublishError:
                 if isinstance(error_obj, dict):
                     code = error_obj.get("code")
                     error_msg = error_obj.get("message", "")
-        except Exception:
-            pass
+        except ValueError:
+            log.debug("instagram error response is not JSON")
 
         clean_error_msg = _sanitize(error_msg, token) if error_msg else msg
 
@@ -151,10 +153,9 @@ def publish_reel(
         raise PermanentPublishError(_sanitize(str(exc))) from exc
 
     full_caption = format_caption(caption, hashtags)
-    base_url = f"https://graph.facebook.com/{settings.instagram_graph_version or GRAPH_VERSION}"
-    rupload_url = (
-        f"https://rupload.facebook.com/ig-api-upload/{settings.instagram_graph_version or GRAPH_VERSION}"
-    )
+    version = settings.instagram_graph_version or GRAPH_VERSION
+    base_url = f"https://graph.facebook.com/{version}"
+    rupload_url = f"https://{UPLOAD_HOST}/ig-api-upload/{version}"
 
     with httpx.Client() as client:
         create_url = f"{base_url}/{account_id}/media"

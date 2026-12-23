@@ -3,7 +3,7 @@ from __future__ import annotations
 import hmac
 from typing import Any
 
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 
 from config.settings import settings
@@ -13,7 +13,25 @@ from affiliate.status import get_posts, get_summary, get_video_detail, get_video
 from affiliate.web import routes as web
 from affiliate.web.common import HERE
 
-app = FastAPI(title="Affiliate")
+SECURITY_HEADERS = {
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' https:; media-src 'self'; "
+                               "style-src 'self'; script-src 'self'; frame-ancestors 'none'; form-action 'self'",
+}
+
+app = FastAPI(title="Affiliate", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    return response
+
+
 app.include_router(telegram_router)
 app.include_router(web.public)
 app.include_router(web.router)

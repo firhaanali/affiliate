@@ -46,10 +46,11 @@ class Settings(BaseSettings):
     token_encryption_key: str = ""
     status_token: str = ""
     dashboard_password: str = ""
+    session_secret: str = ""
     web_port: int = 8000
     catalog_api_url: str = ""
 
-    database_url: str = "postgresql+psycopg2://sebar:sebar@localhost:5432/affiliate"
+    database_url: str = "postgresql+psycopg2://localhost:5432/affiliate"
     redis_url: str = "redis://localhost:6379/1"
 
     timezone: str = "Asia/Jakarta"

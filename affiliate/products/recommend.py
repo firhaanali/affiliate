@@ -7,7 +7,8 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 
 from config.settings import settings
-from db.models import Product, Video
+from db.models import Product, Video, VideoStatus
+from affiliate.planner.schema import format_count
 from affiliate.products.catalog import video_skus
 
 MIN_STOCK = 5
@@ -23,7 +24,7 @@ def _aware(value: dt.datetime | None) -> dt.datetime | None:
 
 def last_videos(session) -> dict[str, dt.datetime]:
     last: dict[str, dt.datetime] = {}
-    for video in session.scalars(select(Video)):
+    for video in session.scalars(select(Video).where(Video.status != VideoStatus.failed)):
         created = _aware(video.created_at)
         for sku in video_skus(video):
             if sku not in last or created > last[sku]:
@@ -47,8 +48,8 @@ def daily_picks(session, now: dt.datetime | None = None, limit: int = 3) -> list
         score = math.log1p(sold) * 2 + min(stock, 50) / 25 + discount / 25 + (1.5 if made is None else 0) + (1 if is_new else 0)
         reasons = []
         if sold:
-            reasons.append(f"Terjual {sold} dalam 90 hari")
-        reasons.append(f"Stok {stock}")
+            reasons.append(f"Terjual {format_count(sold)} dalam 90 hari")
+        reasons.append(f"Stok {format_count(stock)}")
         if discount:
             reasons.append(f"Diskon {discount}%")
         if is_new:
@@ -57,3 +58,13 @@ def daily_picks(session, now: dt.datetime | None = None, limit: int = 3) -> list
         picks.append({"score": score, "product": p, "reasons": reasons})
     picks.sort(key=lambda x: (-x["score"], x["product"].sku))
     return picks[:limit]
+
+
+def picks_message(picks: list[dict]) -> str | None:
+    if not picks:
+        return None
+    lines = ["Saran video hari ini"]
+    for i, pick in enumerate(picks, start=1):
+        product = pick["product"]
+        lines.append(f"{i}. {product.name} ({product.sku}): {', '.join(pick['reasons'])}")
+    return "\n".join(lines)

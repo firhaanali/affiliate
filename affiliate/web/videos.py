@@ -9,7 +9,9 @@ from db.models import JobEvent, Product, Video, VideoStatus
 from db.session import get_session
 from affiliate.engine import dispatch_next, retry_failed, retry_target
 from affiliate.ingest.local import UploadRejected, store_upload
+from affiliate.ingest.scan import MAX_PRODUCTS
 from affiliate.products.catalog import video_skus
+from affiliate.products.recommend import daily_picks
 from affiliate.publish.packs import waiting_for_upload
 from affiliate.status import get_video_detail
 from affiliate.web.common import back, page
@@ -29,14 +31,18 @@ WORKING = set(GROUPS["working"][1])
 
 
 def _products(session) -> list[Product]:
-    return session.scalars(select(Product).order_by(Product.name)).all()
+    products = session.scalars(select(Product)).all()
+    return sorted(products, key=lambda p: (p.stock == 0, p.name.lower(), p.sku))
 
 
 def _upload_page(request: Request, error: str | None = None, status_code: int = 200):
     with get_session() as s:
         products = _products(s)
+        suggested = [x["product"].sku for x in daily_picks(s)]
+    by_sku = {p.sku: p for p in products}
     return page(request, "upload.html", status_code=status_code, products=products, error=error,
-                chosen=request.query_params.get("sku", ""))
+                suggested=[by_sku[sku] for sku in suggested if sku in by_sku],
+                chosen=request.query_params.get("sku", ""), max_extra=MAX_PRODUCTS - 1)
 
 
 @router.get("/upload")

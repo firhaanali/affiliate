@@ -40,3 +40,39 @@ def test_discount_and_new_products_lift_the_score(web_env):
         picks = daily_picks(s, NOW, limit=5)
     assert picks[0]["product"].sku == "PROMO"
     assert "Diskon 60%" in picks[0]["reasons"] and "Produk baru" in picks[0]["reasons"]
+
+
+def test_failed_videos_do_not_block_a_product_and_counts_use_separators(web_env):
+    with get_session() as s:
+        s.add(_product("LATANA", stock=1610, sold=1700))
+        failed = _video(1, "LATANA", 2)
+        failed.status = VideoStatus.failed
+        s.add(failed)
+    with get_session() as s:
+        picks = daily_picks(s, NOW)
+    assert picks[0]["product"].sku == "LATANA"
+    assert picks[0]["reasons"][:2] == ["Terjual 1.700 dalam 90 hari", "Stok 1.610"]
+
+
+def test_daily_picks_task_sends_one_message(web_env, monkeypatch):
+    import affiliate.alerts
+    from affiliate.celery_app import send_daily_picks
+
+    sent = []
+    monkeypatch.setattr(affiliate.alerts, "notify_approvers", sent.append)
+    assert send_daily_picks() == 0 and sent == []
+    with get_session() as s:
+        s.add(_product("NIKI", sold=12))
+    assert send_daily_picks() == 1
+    assert sent[0].startswith("Saran video hari ini\n1. Niki (NIKI): Terjual 12 dalam 90 hari")
+
+
+def test_daily_picks_are_scheduled_only_with_catalog_and_telegram(monkeypatch):
+    from config.settings import settings
+    from affiliate.celery_app import beat_schedule
+
+    monkeypatch.setattr(settings, "catalog_api_url", "https://catalog.example.test")
+    monkeypatch.setattr(settings, "telegram_bot_token", "")
+    assert "daily-picks" not in beat_schedule(False) and "sync-catalog" in beat_schedule(False)
+    monkeypatch.setattr(settings, "telegram_bot_token", "dummy-token")
+    assert "daily-picks" in beat_schedule(False)

@@ -8,12 +8,13 @@
 <form method="post" action="/upload" enctype="multipart/form-data" class="upload-form" data-upload>
   <section class="panel upload-video">
     <h2>Video</h2>
-    <label class="dropzone" for="file" data-drop>
+    <div class="dropzone" data-drop>
       <span class="frame drop-frame" aria-hidden="true" data-file-frame></span>
-      <video muted playsinline preload="metadata" hidden data-file-preview></video>
-      <strong data-file-name>Pilih atau seret video ke sini</strong>
+      <video controls muted playsinline preload="metadata" hidden data-file-preview></video>
+      <strong data-file-name>Seret video ke sini</strong>
       <small class="muted" data-file-meta>MP4, MOV, M4V, MKV, atau WEBM, maksimal 4 GB</small>
-    </label>
+      <label for="file" class="button" data-file-button>Pilih video</label>
+    </div>
     <input id="file" name="file" type="file" class="visually-hidden" accept="video/mp4,video/quicktime,video/x-m4v,video/x-matroska,video/webm,.mp4,.mov,.m4v,.mkv,.webm" data-max-bytes="{{ max_bytes }}" required>
     <label class="check"><input type="checkbox" name="narration" value="1" checked>
       <span>Video berisi suara saya menjelaskan produk<small class="muted">Hilangkan centang untuk video tanpa narasi; subtitle dan pemotongan jeda dilewati</small></span></label>

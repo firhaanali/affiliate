@@ -240,7 +240,8 @@ label { font-weight: 500; }
 .upload-products { grid-area: products; display: grid; gap: 24px; align-content: start; }
 .dropzone { flex: 1; display: grid; gap: 4px; place-items: center; align-content: center; text-align: center; min-height: 280px; padding: 24px; border: 1.5px dashed var(--line-strong); border-radius: var(--r-card); background: var(--bg); cursor: pointer; transition: border-color 150ms var(--ease); }
 .dropzone strong { font-weight: 500; overflow-wrap: anywhere; }
-.dropzone video { width: 180px; aspect-ratio: 9 / 16; object-fit: cover; border-radius: var(--r-ctl); background: var(--frame); margin-bottom: 8px; }
+.dropzone .button { margin-top: 12px; }
+.dropzone video { width: 200px; cursor: auto; aspect-ratio: 9 / 16; object-fit: cover; border-radius: var(--r-ctl); background: var(--frame); margin-bottom: 8px; }
 .dropzone video[hidden], .drop-frame[hidden] { display: none; }
 .drop-frame { width: 96px; margin-bottom: 12px; border: 1.5px solid var(--line-strong); background: var(--surface); }
 .dropzone:hover, .dropzone.dragging { border-color: var(--text-2); }
@@ -277,6 +278,7 @@ label { font-weight: 500; }
 
 .upload-submit { grid-area: submit; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .upload-form > .upload-submit { padding: 16px 24px; }
+.upload-submit .summary.incomplete { color: var(--muted); }
 .upload-submit .summary { flex: 1; min-width: 0; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .upload-submit .error { flex-basis: 100%; order: -1; }
 .upload-submit progress { flex-basis: 100%; order: 3; }

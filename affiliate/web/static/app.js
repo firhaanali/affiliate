@@ -34,7 +34,9 @@ if (uploadForm) {
   const summary = uploadForm.querySelector("[data-summary]");
   const submit = uploadForm.querySelector("button[type=submit]");
   const allowed = [".mp4", ".mov", ".m4v", ".mkv", ".webm"];
+  const fileButton = uploadForm.querySelector("[data-file-button]");
   const emptyName = fileName.textContent;
+  let previewUrl = "";
   const emptyMeta = fileMeta.textContent;
 
   const fileSize = (bytes) => {
@@ -52,20 +54,45 @@ if (uploadForm) {
   const showSummary = () => {
     const file = fileInput.files[0];
     const option = main.selectedOptions[0];
-    const parts = [];
-    if (file) parts.push(file.name);
-    if (option && option.value) parts.push(option.textContent.split(" · ")[0]);
+    const parts = [file ? file.name : "Video belum dipilih", option && option.value ? option.textContent.split(" · ")[0] : "Produk utama belum dipilih"];
     if (extraCount()) parts.push(`${extraCount()} produk lain`);
-    summary.textContent = parts.length ? parts.join(" · ") : "Pilih video dan produk utama";
+    summary.textContent = parts.join(" · ");
+    summary.classList.toggle("incomplete", !file || !main.value);
+  };
+
+  const words = (text) => text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+  const guessMain = (file) => {
+    if (main.value) return;
+    const tokens = new Set(words(file.name.replace(/\.[^.]+$/, "")));
+    let best = null;
+    let bestScore = 0;
+    let tie = false;
+    [...main.options].filter((o) => o.value).forEach((option) => {
+      const name = words(option.textContent.split(" · ")[0]);
+      if (!name.length || !(tokens.has(name[0]) || tokens.has(option.value.toLowerCase()))) return;
+      const score = name.filter((w) => tokens.has(w)).length + 1;
+      if (score > bestScore) [best, bestScore, tie] = [option, score, false];
+      else if (score === bestScore) tie = true;
+    });
+    if (best && !tie) {
+      main.value = best.value;
+      main.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   };
 
   const showFile = () => {
     const file = fileInput.files[0];
     const problem = file ? fileProblem(file) : "";
-    if (preview.src) URL.revokeObjectURL(preview.src);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = "";
     preview.hidden = !file || Boolean(problem);
-    if (preview.hidden) preview.removeAttribute("src");
-    else preview.src = URL.createObjectURL(file);
+    if (preview.hidden) {
+      preview.removeAttribute("src");
+    } else {
+      previewUrl = URL.createObjectURL(file);
+      preview.src = `${previewUrl}#t=0.1`;
+    }
+    fileButton.textContent = file ? "Ganti video" : "Pilih video";
     uploadForm.querySelector("[data-file-frame]").hidden = !preview.hidden;
     drop.classList.toggle("has-file", Boolean(file));
     fileName.textContent = file ? file.name : emptyName;
@@ -75,7 +102,12 @@ if (uploadForm) {
     showSummary();
     return problem;
   };
-  fileInput.addEventListener("change", showFile);
+  fileInput.addEventListener("change", () => {
+    if (!showFile() && fileInput.files[0]) guessMain(fileInput.files[0]);
+  });
+  drop.addEventListener("click", (event) => {
+    if (!event.target.closest("video, label")) fileInput.click();
+  });
   ["dragenter", "dragover"].forEach((type) => drop.addEventListener(type, (event) => {
     event.preventDefault();
     drop.classList.add("dragging");
@@ -85,7 +117,7 @@ if (uploadForm) {
     event.preventDefault();
     if (!event.dataTransfer.files.length) return;
     fileInput.files = event.dataTransfer.files;
-    showFile();
+    if (!showFile()) guessMain(fileInput.files[0]);
   });
 
   const showChosen = () => {

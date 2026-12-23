@@ -9,52 +9,71 @@
   <section class="panel upload-video">
     <h2>Video</h2>
     <label class="dropzone" for="file" data-drop>
+      <span class="frame drop-frame" aria-hidden="true" data-file-frame></span>
       <video muted playsinline preload="metadata" hidden data-file-preview></video>
       <strong data-file-name>Pilih atau seret video ke sini</strong>
       <small class="muted" data-file-meta>MP4, MOV, M4V, MKV, atau WEBM, maksimal 4 GB</small>
     </label>
     <input id="file" name="file" type="file" class="visually-hidden" accept="video/mp4,video/quicktime,video/x-m4v,video/x-matroska,video/webm,.mp4,.mov,.m4v,.mkv,.webm" data-max-bytes="{{ max_bytes }}" required>
-    <small class="muted">Video yang sama tidak akan diproses dua kali</small>
-    <label class="pick mt-16"><input type="checkbox" name="narration" value="1" checked> Video berisi suara saya menjelaskan produk</label>
-    <small class="muted">Hilangkan centang untuk video tanpa narasi; subtitle dan pemotongan jeda dilewati</small>
+    <label class="check"><input type="checkbox" name="narration" value="1" checked>
+      <span>Video berisi suara saya menjelaskan produk<small class="muted">Hilangkan centang untuk video tanpa narasi; subtitle dan pemotongan jeda dilewati</small></span></label>
   </section>
 
   <section class="panel upload-products">
     <h2>Produk</h2>
-    <label for="main_sku">Produk utama</label>
-    <select id="main_sku" name="main_sku" required>
-      <option value="">Pilih produk</option>
-      {% macro option(p) %}<option value="{{ p.sku }}" {% if p.sku == chosen %}selected{% endif %} data-image="{{ p.image_url or '' }}" data-stock="{{ p.stock | number if p.stock is not none else '' }}" data-sold="{{ p.sold_90d | number if p.sold_90d is not none else '' }}">{{ p.name }} · {{ p.sku }}{% if p.stock == 0 %} (stok habis){% endif %}</option>{% endmacro %}
-      {% if suggested %}
-      <optgroup label="Disarankan hari ini">{% for p in suggested %}{{ option(p) }}{% endfor %}</optgroup>
-      <optgroup label="Semua produk">{% for p in products %}{{ option(p) }}{% endfor %}</optgroup>
-      {% else %}
-      {% for p in products %}{{ option(p) }}{% endfor %}
-      {% endif %}
-    </select>
-    <div class="chosen" data-chosen hidden>
-      <img alt="" width="48" height="64" referrerpolicy="no-referrer" data-chosen-image>
-      <div><strong data-chosen-name></strong><small class="muted" data-chosen-meta></small></div>
+    {% if suggested %}
+    <div class="field">
+      <span class="field-label">Saran hari ini</span>
+      <div class="quick-picks">
+        {% for p in suggested %}
+        <button type="button" class="quick-pick" data-pick="{{ p.sku }}">
+          {% if p.image_url %}<img src="{{ p.image_url }}" alt="" width="36" height="48" referrerpolicy="no-referrer">{% else %}<span class="ph"></span>{% endif %}
+          <span>{{ p.name }}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="field">
+      <label for="main_sku" class="field-label">Produk utama</label>
+      <span class="select">
+        <select id="main_sku" name="main_sku" required>
+          <option value="">Pilih produk</option>
+          {% for p in products %}<option value="{{ p.sku }}" {% if p.sku == chosen %}selected{% endif %} data-image="{{ p.image_url or '' }}" data-stock="{{ p.stock | number if p.stock is not none else '' }}" data-sold="{{ p.sold_90d | number if p.sold_90d is not none else '' }}">{{ p.name }} · {{ p.sku }}{% if p.stock == 0 %} (stok habis){% endif %}</option>{% endfor %}
+        </select>
+      </span>
+      <div class="chosen" data-chosen hidden>
+        <img alt="" width="48" height="64" referrerpolicy="no-referrer" data-chosen-image>
+        <div><strong data-chosen-name></strong><small class="muted" data-chosen-meta></small></div>
+      </div>
     </div>
 
     {% if products|length > 1 %}
-    <fieldset class="picks" data-extras data-max="{{ max_extra }}">
-      <legend>Produk lain di video ini <span class="muted" data-count>(maksimal {{ max_extra }})</span></legend>
-      <input type="search" placeholder="Cari produk" aria-label="Cari produk lain" data-filter>
-      <div class="pick-scroll">
+    <div class="field" data-extras data-max="{{ max_extra }}">
+      <div class="field-head"><span class="field-label">Produk lain di video ini</span><small class="muted" data-count>maksimal {{ max_extra }}</small></div>
+      <input type="search" placeholder="Cari nama atau SKU" aria-label="Cari produk lain" data-filter>
+      <div class="product-options">
         {% for p in products %}
-        <label class="pick" data-name="{{ (p.name ~ ' ' ~ p.sku) | lower }}"><input type="checkbox" name="extra_skus" value="{{ p.sku }}"> {{ p.name }}{% if p.stock == 0 %} <span class="muted">(stok habis)</span>{% endif %}</label>
+        <label class="product-option" data-name="{{ (p.name ~ ' ' ~ p.sku) | lower }}">
+          <input type="checkbox" name="extra_skus" value="{{ p.sku }}">
+          {% if p.image_url %}<img src="{{ p.image_url }}" alt="" width="24" height="32" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="ph"></span>{% endif %}
+          <span class="option-name">{{ p.name }}<small class="muted">{{ p.sku }}</small></span>
+          <small class="muted option-stock">{% if p.stock == 0 %}Stok habis{% elif p.stock is not none %}Stok {{ p.stock | number }}{% endif %}</small>
+        </label>
         {% endfor %}
+        <p class="muted none" data-no-match hidden>Tidak ada produk yang cocok</p>
       </div>
-    </fieldset>
+    </div>
     {% endif %}
   </section>
 
-  <div class="upload-submit">
+  <div class="panel upload-submit">
+    <p class="summary" data-summary>Pilih video dan produk utama</p>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
     <p class="error" data-file-error hidden></p>
     <progress hidden max="100" value="0"></progress>
-    <button class="primary">Upload dan proses</button>
+    <button class="primary" type="submit">Upload dan proses</button>
   </div>
 </form>
 {% endif %}

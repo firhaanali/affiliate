@@ -14,11 +14,20 @@
 </div>
 
 {% if products %}
-<table class="mt-24 list">
+<div class="product-tools" data-product-tools>
+  <input type="search" placeholder="Cari nama atau SKU" aria-label="Cari produk" data-product-search>
+  <div class="filters" role="group" aria-label="Saring produk">
+    <button type="button" data-product-filter="all" aria-pressed="true">Semua</button>
+    <button type="button" data-product-filter="in-stock" aria-pressed="false">Stok tersedia</button>
+    <button type="button" data-product-filter="no-video" aria-pressed="false">Belum ada video</button>
+    <button type="button" data-product-filter="sold-out" aria-pressed="false">Stok habis</button>
+  </div>
+</div>
+<table class="list" data-product-table>
   <thead><tr><th>Produk</th><th class="num">Harga kini</th><th class="num">Stok</th><th class="num">Terjual 90 hari</th><th class="num">Video</th><th></th></tr></thead>
   <tbody>
   {% for p in products %}
-    <tr>
+    <tr data-name="{{ (p.name ~ ' ' ~ p.sku) | lower }}" data-stock="{{ p.stock if p.stock is not none else '' }}" data-videos="{{ usage.get(p.sku, 0) }}">
       <td><div class="product-cell">
         {% if p.image_url %}<img src="{{ p.image_url }}" alt="" width="40" height="53" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="ph"></span>{% endif %}
         <div><a href="/products/{{ p.sku }}">{{ p.name }}</a><small>{{ p.sku }}{% if not p.catalog_slug %} · manual{% endif %}</small></div>
@@ -38,6 +47,7 @@
   {% endfor %}
   </tbody>
 </table>
+<p class="mt-16 muted" data-product-empty hidden>Tidak ada produk yang cocok</p>
 {% else %}
 <p class="mt-24 empty">Belum ada produk.{% if catalog_on %} Tekan Sinkron sekarang untuk mengambil produk D'Busana{% endif %}</p>
 {% endif %}

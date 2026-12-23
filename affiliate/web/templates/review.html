@@ -10,7 +10,7 @@
   <section class="reel">
     <div class="reel-head">
       <h2>{{ item.label }}</h2>
-      <small>{{ "%.1f"|format(item.duration_s) if item.duration_s else "-" }} dtk</small>
+      <small>{{ ("%.1f"|format(item.duration_s)).replace(".", ",") ~ " dtk" if item.duration_s else "-" }}</small>
     </div>
     <video controls preload="metadata" playsinline src="/renders/{{ item.render_id }}/video"
       {% if item.has_cover %}poster="/renders/{{ item.render_id }}/cover"{% endif %}></video>
@@ -22,12 +22,14 @@
   {% endfor %}
 </div>
 
-<form method="post" action="/videos/{{ video.id }}/review" class="panel decision stack">
+<form method="post" action="/videos/{{ video.id }}/review" class="panel decision">
   <input type="hidden" name="plan_version" value="{{ video.version }}">
-  <label for="note">Catatan kalau ditolak (opsional)</label>
-  <textarea id="note" name="note" rows="3" maxlength="1000" placeholder="Misalnya: hook kurang kuat, potong bagian unboxing yang terlalu lama"></textarea>
-  <small class="muted">Catatan dikirim ke AI untuk membuat rencana edit baru</small>
-  <div class="mt-8 row">
+  <div class="field">
+    <label for="note">Catatan kalau ditolak (opsional)</label>
+    <textarea id="note" name="note" rows="3" maxlength="1000" placeholder="Misalnya: hook kurang kuat, potong bagian unboxing yang terlalu lama"></textarea>
+    <small class="muted">Catatan dikirim ke AI untuk membuat rencana edit baru</small>
+  </div>
+  <div class="decision-actions">
     <button class="primary" name="action" value="approve">Setujui semua platform</button>
     <button name="action" value="reject" class="danger">Tolak dan buat ulang</button>
   </div>

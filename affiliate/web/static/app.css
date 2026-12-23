@@ -255,12 +255,28 @@ label { font-weight: 500; }
 .quick-pick:active { transform: none; }
 
 .select { position: relative; display: block; }
+.select[hidden], .combo[hidden] { display: none; }
 .select::after { content: ""; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; border-right: 1.5px solid var(--text-2); border-bottom: 1.5px solid var(--text-2); transform: translateY(-75%) rotate(45deg); pointer-events: none; }
-.chosen { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: var(--r-ctl); background: var(--raised); }
-.chosen[hidden] { display: none; }
-.chosen img { width: 48px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; flex: none; }
-.chosen img[hidden] { display: none; }
-.chosen small { display: block; margin-top: 2px; }
+.combo { position: relative; }
+.combo-trigger { width: 100%; height: auto; min-height: 44px; padding: 8px 40px 8px 14px; justify-content: flex-start; gap: 12px; text-align: left; font-weight: 400; background: var(--surface); }
+.combo-trigger::after { content: ""; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; border-right: 1.5px solid var(--text-2); border-bottom: 1.5px solid var(--text-2); transform: translateY(-75%) rotate(45deg); }
+.combo-trigger[aria-expanded="true"] { border-color: var(--text); }
+.combo-trigger:active { transform: none; }
+.combo-trigger:not(.has-value) { color: var(--muted); }
+.combo-trigger img { width: 36px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px; flex: none; }
+.combo-trigger img[hidden] { display: none; }
+.combo-text { display: grid; gap: 2px; min-width: 0; }
+.combo-text > span { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combo-text small:empty { display: none; }
+.combo-panel { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 8px); padding: 8px; display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-card); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18); }
+.combo-panel[hidden] { display: none; }
+.combo-list { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; display: grid; }
+.combo-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 48px; padding: 6px 8px; border-radius: 10px; cursor: pointer; }
+.combo-list li[hidden] { display: none; }
+.combo-list li.active { background: var(--raised); }
+.combo-list li[aria-selected="true"] .option-name { font-weight: 500; }
+.combo-list img, .combo-list .ph { width: 28px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; background: var(--frame); }
+.combo-empty { padding: 12px 8px; }
 
 .product-options { display: grid; max-height: 360px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-ctl); }
 .product-option { display: grid; grid-template-columns: 16px 24px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 48px; padding: 8px 12px; font-weight: 400; border-bottom: 1px solid var(--line); cursor: pointer; transition: background-color 150ms var(--ease); }

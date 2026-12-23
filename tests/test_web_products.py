@@ -132,7 +132,8 @@ def test_upload_lists_suggestions_first_and_sold_out_products_last(web):
         s.add(Product(sku="BELLA", name="bella dress", price=None))
     html = web.get("/upload").text
     assert "Saran hari ini" in html and 'data-pick="CELLIE"' in html
-    names = re.findall(r'data-name="([^"]+)"', html)
+    names = re.findall(r'class="product-option" data-name="([^"]+)"', html)
+    assert re.findall(r'role="option" aria-selected="false" data-value="([^"]+)"', html) == ["BELLA", "CELLIE", "AORA"]
     assert names == ["bella dress bella", "cellie pants linen cellie", "aora oneset aora"]
     assert "AORA Oneset · AORA (stok habis)" in html and 'data-max="4"' in html
 

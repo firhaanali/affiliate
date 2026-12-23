@@ -29,7 +29,6 @@ if (uploadForm) {
   const fileMeta = uploadForm.querySelector("[data-file-meta]");
   const fileError = uploadForm.querySelector("[data-file-error]");
   const main = uploadForm.querySelector("#main_sku");
-  const chosen = uploadForm.querySelector("[data-chosen]");
   const extras = uploadForm.querySelector("[data-extras]");
   const summary = uploadForm.querySelector("[data-summary]");
   const submit = uploadForm.querySelector("button[type=submit]");
@@ -58,6 +57,10 @@ if (uploadForm) {
     if (extraCount()) parts.push(`${extraCount()} produk lain`);
     summary.textContent = parts.join(" · ");
     summary.classList.toggle("incomplete", !file || !main.value);
+    if (fileError.dataset.missing && file && main.value) {
+      fileError.hidden = true;
+      delete fileError.dataset.missing;
+    }
   };
 
   const words = (text) => text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
@@ -120,18 +123,86 @@ if (uploadForm) {
     if (!showFile()) guessMain(fileInput.files[0]);
   });
 
-  const showChosen = () => {
-    const option = main.selectedOptions[0];
-    chosen.hidden = !option || !option.value;
-    uploadForm.querySelectorAll("[data-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pick === main.value)));
-    if (chosen.hidden) return;
-    const image = chosen.querySelector("[data-chosen-image]");
-    image.hidden = !option.dataset.image;
-    if (option.dataset.image) image.src = option.dataset.image;
-    chosen.querySelector("[data-chosen-name]").textContent = option.textContent.split(" · ")[0];
-    const meta = [option.dataset.stock && `Stok ${option.dataset.stock}`, option.dataset.sold && `Terjual ${option.dataset.sold} dalam 90 hari`];
-    chosen.querySelector("[data-chosen-meta]").textContent = meta.filter(Boolean).join(" · ") || option.value;
+  const combo = uploadForm.querySelector("[data-combo]");
+  const trigger = combo.querySelector("[data-combo-trigger]");
+  const panel = combo.querySelector("[data-combo-panel]");
+  const comboSearch = combo.querySelector("[data-combo-search]");
+  const comboEmpty = combo.querySelector("[data-combo-empty]");
+  const comboRows = [...combo.querySelectorAll("[role=option]")];
+  let activeRow = null;
+  uploadForm.querySelector("[data-native-select]").hidden = true;
+  combo.hidden = false;
+
+  const visibleRows = () => comboRows.filter((row) => !row.hidden);
+  const setActive = (row) => {
+    if (activeRow) activeRow.classList.remove("active");
+    activeRow = row;
+    if (!row) return;
+    row.classList.add("active");
+    row.scrollIntoView({ block: "nearest" });
   };
+  const closeCombo = () => {
+    panel.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+  };
+  const openCombo = () => {
+    panel.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    comboSearch.value = "";
+    comboRows.forEach((row) => { row.hidden = false; });
+    comboEmpty.hidden = true;
+    setActive(comboRows.find((row) => row.dataset.value === main.value) || comboRows[0]);
+    comboSearch.focus();
+  };
+  const choose = (row) => {
+    main.value = row.dataset.value;
+    main.dispatchEvent(new Event("change", { bubbles: true }));
+    closeCombo();
+    trigger.focus();
+  };
+  const showChosen = () => {
+    const row = comboRows.find((r) => r.dataset.value === main.value);
+    comboRows.forEach((r) => r.setAttribute("aria-selected", String(r === row)));
+    uploadForm.querySelectorAll("[data-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pick === main.value)));
+    const image = combo.querySelector("[data-combo-image]");
+    image.hidden = !row || !row.dataset.image;
+    if (!image.hidden) image.src = row.dataset.image;
+    combo.querySelector("[data-combo-label]").textContent = row ? row.dataset.label : "Pilih produk";
+    combo.querySelector("[data-combo-meta]").textContent = row ? row.dataset.meta : "";
+    trigger.classList.toggle("has-value", Boolean(row));
+  };
+
+  trigger.addEventListener("click", () => (panel.hidden ? openCombo() : closeCombo()));
+  uploadForm.querySelector("#main-label").addEventListener("click", (event) => {
+    event.preventDefault();
+    openCombo();
+  });
+  comboSearch.addEventListener("input", () => {
+    const query = comboSearch.value.trim().toLowerCase();
+    comboRows.forEach((row) => { row.hidden = query !== "" && !row.dataset.name.includes(query); });
+    comboEmpty.hidden = visibleRows().length > 0;
+    setActive(visibleRows()[0] || null);
+  });
+  comboSearch.addEventListener("keydown", (event) => {
+    const rows = visibleRows();
+    const index = rows.indexOf(activeRow);
+    if (event.key === "ArrowDown") setActive(rows[Math.min(index + 1, rows.length - 1)] || null);
+    else if (event.key === "ArrowUp") setActive(rows[Math.max(index - 1, 0)] || null);
+    else if (event.key === "Enter" && activeRow) choose(activeRow);
+    else if (event.key === "Escape") {
+      closeCombo();
+      trigger.focus();
+    } else return;
+    event.preventDefault();
+  });
+  comboRows.forEach((row) => {
+    row.addEventListener("click", () => choose(row));
+    row.addEventListener("mousemove", () => { if (activeRow !== row) setActive(row); });
+  });
+  document.addEventListener("click", (event) => {
+    if (!panel.hidden && !combo.contains(event.target) && !event.target.closest("#main-label")) closeCombo();
+  });
+
   uploadForm.querySelectorAll("[data-pick]").forEach((button) => button.addEventListener("click", () => {
     main.value = button.dataset.pick;
     main.dispatchEvent(new Event("change", { bubbles: true }));
@@ -176,6 +247,14 @@ if (uploadForm) {
   uploadForm.addEventListener("submit", (event) => {
     event.preventDefault();
     if (showFile()) return;
+    const missing = !fileInput.files[0] ? "Pilih video dulu" : !main.value ? "Pilih produk utama dulu" : "";
+    fileError.textContent = missing;
+    fileError.hidden = !missing;
+    if (missing) fileError.dataset.missing = "1";
+    if (missing) {
+      if (!main.value && fileInput.files[0]) openCombo();
+      return;
+    }
     const bar = uploadForm.querySelector("progress");
     const xhr = new XMLHttpRequest();
     xhr.open("POST", uploadForm.action);

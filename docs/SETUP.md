@@ -74,7 +74,7 @@ Setiap 15 menit, folder `final` di Google Drive diperiksa. Video baru diunduh, p
   ```
   scripts/autostart.sh on
   ```
-  Layanan menyala sendiri setiap Anda login ke Mac, dan dinyalakan lagi dalam 10 menit kalau ada yang mati. Matikan dengan `scripts/autostart.sh off`. Video hanya diproses saat Mac tidak sleep; agar tetap jalan saat layar mati, aktifkan **Prevent automatic sleeping when the display is off** di System Settings > Battery > Options (saat dicolok charger).
+  Layanan menyala sendiri setiap Anda login ke Mac, dan dinyalakan lagi dalam 10 menit kalau ada yang mati. Database juga di-backup setiap hari pukul 03:15 ke folder `backups/` (14 hari terakhir disimpan; kalau Mac sedang sleep, backup jalan saat Mac bangun). Matikan dengan `scripts/autostart.sh off`. Video hanya diproses saat Mac tidak sleep; agar tetap jalan saat layar mati, aktifkan **Prevent automatic sleeping when the display is off** di System Settings > Battery > Options (saat dicolok charger).
 
 ---
 
@@ -277,7 +277,7 @@ Server membuat proses jalan terus walau Mac mati: video diproses, penjualan disi
   ```
 
 - [ ] **9.9 Backup harian**
-  `scripts/backup.sh` menyimpan database ke `backups/` dan menghapus salinan yang lebih dari 14 hari. Jadwalkan lewat `crontab -e`:
+  `scripts/backup.sh` menyimpan database ke `backups/` dan menghapus salinan yang lebih dari 14 hari. Di Mac tanpa Docker, pakai `scripts/backup.sh local` (sudah otomatis lewat `scripts/autostart.sh on`). Jadwalkan lewat `crontab -e`:
   ```
   15 3 * * * /opt/affiliate/scripts/backup.sh >> /opt/affiliate/backups/backup.log 2>&1
   ```

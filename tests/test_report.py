@@ -23,7 +23,7 @@ def env(monkeypatch):
     Base.metadata.create_all(eng)
     monkeypatch.setattr(db.session, "SessionLocal", sessionmaker(bind=eng, autoflush=False, expire_on_commit=False))
     sent = []
-    monkeypatch.setattr(report, "notify_approvers", sent.append)
+    monkeypatch.setattr(report, "notify", lambda subject, text: sent.append(text))
     with get_session() as s:
         for vid, created in ((1, RECENT), (2, RECENT), (3, OLD)):
             s.add(Video(id=vid, drive_file_id=f"d{vid}", checksum=f"c{vid}", source_type=SourceType.final,
@@ -52,7 +52,7 @@ def test_counts_only_last_seven_days_and_videos_not_renders(env):
     counts = report.send_weekly_report(NOW)
     assert counts == {"processed": 2, "approved": 1, "rejected": 1, "published": 2}
     assert len(env) == 1
-    assert "Disetujui: 1" in env[0] and "Ditolak: 1" in env[0] and "Video masuk: 2" in env[0]
+    assert "Approved: 1" in env[0] and "Rejected: 1" in env[0] and "Videos in: 2" in env[0]
 
 
 def test_beat_runs_publish_tasks_only_with_auto_publish():

@@ -200,30 +200,85 @@ Semua file ini ditaruh di folder `assets/` di proyek.
 
 ---
 
-## Tahap 9: Server dan uji nyata
+## Tahap 9: Server (VPS) dan uji nyata
 
-- [ ] **9.1 Siapkan server**
-  Butuh mesin dengan Docker, alamat **HTTPS publik** (untuk webhook Telegram), dan CPU yang cukup (render sekitar 1 menit per video).
+Server membuat proses jalan terus walau Mac mati: video diproses, penjualan disinkron setiap pagi, dan email pengingat terkirim. Dashboard dibuka lewat Tailscale (jaringan privat), jadi tidak ada port yang terbuka ke internet.
 
-- [ ] **9.2 `.env` untuk Docker**
-  Pakai `.env` yang sama, ditambah `POSTGRES_PASSWORD` (perintah sama dengan 6.2) untuk database di dalam Docker. Alamat database dan Redis untuk Docker sudah diatur di `docker-compose.yml`; compose menolak berjalan kalau `POSTGRES_PASSWORD` kosong.
+- [ ] **9.1 Sewa server**
+  Hetzner Cloud paket **4 vCPU, 8 GB RAM** (ditagih per jam dengan batas bulanan, tanpa kontrak; cek harga terbaru di hetzner.com). 4 GB RAM cukup untuk 1 video sekaligus, tapi 8 GB lebih aman untuk Whisper ditambah FFmpeg. Pilih Ubuntu 24.04, lokasi Singapore, dan pasang SSH key Anda.
 
-- [ ] **9.3 Jalankan**
+- [ ] **9.2 Pasang Docker dan Tailscale di server**
+  ```
+  ssh root@IP-SERVER
+  curl -fsSL https://get.docker.com | sh
+  curl -fsSL https://tailscale.com/install.sh | sh
+  tailscale up
+  ufw allow OpenSSH && ufw enable
+  ```
+  Buka link yang muncul dari `tailscale up` untuk login, lalu pasang aplikasi Tailscale di Mac dan HP dengan akun yang sama.
+
+- [ ] **9.3 Ambil kode dan isi `.env`**
+  ```
+  git clone https://github.com/firhaanali/affiliate.git /opt/affiliate
+  cd /opt/affiliate && cp .env.example .env && nano .env
+  ```
+  Salin nilai dari `.env` di Mac, lalu:
+  - `POSTGRES_PASSWORD`: buat baru dengan `openssl rand -hex 24`.
+  - `WEB_PORT=8000`.
+  - Kosongkan `TELEGRAM_BOT_TOKEN` kalau tidak memakai Telegram; pengingat dikirim lewat email (langkah 9.6).
+  - `DASHBOARD_URL`: alamat dari langkah 9.5, dipakai untuk link di email.
+
+- [ ] **9.4 Jalankan**
   ```
   docker compose up -d --build
+  docker compose ps
   ```
-  Service `migrate` jalan sekali di awal (migrasi database dan pendaftaran aset), lalu `api`, `worker-heavy`, `worker-light`, dan `beat` menyala. Cek dengan `curl localhost:8000/health`. Model Whisper diunduh sekali (sekitar 3 menit) lalu disimpan di volume `whisper-models`, jadi container baru tidak mengunduh ulang. Di Mac tanpa Docker Desktop bisa memakai Colima: `brew install colima docker docker-compose`, lalu `colima start --cpu 4 --memory 6`.
+  Service `migrate` jalan sekali (migrasi database dan aset), lalu `api`, `worker-heavy`, `worker-light`, dan `beat` menyala dan otomatis hidup lagi setelah server restart. Model Whisper diunduh sekali (sekitar 3 menit) ke volume `whisper-models`.
 
-- [ ] **9.4 Pasang webhook Telegram** (langkah 1.4).
+- [ ] **9.5 Buka dashboard lewat Tailscale**
+  ```
+  tailscale serve --bg 8000
+  tailscale serve status
+  ```
+  Perintah kedua menampilkan alamat seperti `https://nama-server.nama-tailnet.ts.net`. Buka di Mac atau HP yang sudah masuk Tailscale. Isi alamat itu ke `DASHBOARD_URL`, lalu `docker compose up -d`.
 
-- [ ] **9.5 Uji nyata pertama** (satu video saja)
-  1. Pastikan `YOUTUBE_PRIVACY=private`.
-  2. Taruh **satu** video di folder `final` Drive.
-  3. Ubah `DRY_RUN=false` di `.env`, lalu restart layanan.
-  4. Tunggu pesan di Telegram, tekan **Approve**.
-  5. Cek video muncul di YouTube Studio. Hapus kalau hanya uji.
+- [ ] **9.6 Email pengingat**
+  Pakai Gmail: aktifkan verifikasi 2 langkah, buat **App Password** di myaccount.google.com/apppasswords, lalu isi `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER` (alamat Gmail), `SMTP_PASSWORD` (App Password), dan `EMAIL_TO` (boleh lebih dari satu, pisahkan dengan koma). Setiap pagi pukul 07.00 terkirim satu email: video yang perlu direview, siap diunggah, atau gagal, serta saran produk yang perlu dibuat videonya. Tidak ada email kalau tidak ada apa-apa. Setiap Senin terkirim laporan mingguan beserta dampak penjualan tiap video.
 
-  Jangan ubah `DRY_RUN=false` sebelum langkah 1 sampai 8 selesai.
+- [ ] **9.7 Penjualan dari D'Busana**
+  Buat akun dengan peran **viewer** di aplikasi sales D'Busana, lalu isi `SALES_API_USER` dan `SALES_API_PASSWORD`. Penjualan per produk disinkron setiap pagi pukul 05.45 untuk grafik di halaman produk, tabel "Sales after upload" di halaman video, dan saran video harian.
+
+- [ ] **9.8 Pindahkan data dari Mac** (sekali, lewati kalau mulai dari kosong)
+  Di Mac, hentikan layanan lalu kirim database dan file video:
+  ```
+  scripts/run.sh stop
+  pg_dump -Fc affiliate > affiliate.dump
+  scp affiliate.dump root@IP-SERVER:/opt/affiliate/
+  rsync -a --progress media/ root@IP-SERVER:/tmp/media/
+  ```
+  Di server:
+  ```
+  cd /opt/affiliate
+  docker compose stop api worker-heavy worker-light beat
+  docker compose exec -T db pg_restore -U affiliate -d affiliate --clean --if-exists --no-owner < affiliate.dump
+  docker compose cp /tmp/media/. api:/app/media/
+  docker compose up -d
+  ```
+
+- [ ] **9.9 Backup harian**
+  `scripts/backup.sh` menyimpan database ke `backups/` dan menghapus salinan yang lebih dari 14 hari. Jadwalkan lewat `crontab -e`:
+  ```
+  15 3 * * * /opt/affiliate/scripts/backup.sh >> /opt/affiliate/backups/backup.log 2>&1
+  ```
+  Aktifkan juga **Backups** di panel Hetzner (+20% harga) supaya seluruh server, termasuk file video, ikut tersimpan.
+
+- [ ] **9.10 Update aplikasi**
+  ```
+  cd /opt/affiliate && git pull && docker compose up -d --build
+  ```
+
+- [ ] **9.11 Uji nyata pertama** (hanya kalau `AUTO_PUBLISH=true`)
+  Pastikan `YOUTUBE_PRIVACY=private`, unggah satu video, ubah `DRY_RUN=false`, restart, setujui, lalu cek di YouTube Studio. Jangan ubah `DRY_RUN=false` sebelum Tahap 1 sampai 8 selesai.
 
 ---
 

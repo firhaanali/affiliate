@@ -44,6 +44,15 @@ def notify_approvers(text: str) -> None:
         send_message(chat_id, _sanitize_alert_text(text)[:1000])
 
 
+def notify(subject: str, text: str) -> None:
+    from affiliate import mailer
+
+    if mailer.enabled():
+        mailer.send_email(subject, _sanitize_alert_text(text))
+    if approver_ids():
+        notify_approvers(text)
+
+
 def send_failure_alerts() -> int:
     approvers = approver_ids()
     if not approvers:

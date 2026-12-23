@@ -51,6 +51,13 @@ class Settings(BaseSettings):
     catalog_api_url: str = ""
     sales_api_user: str = ""
     sales_api_password: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    email_from: str = ""
+    email_to: str = ""
+    dashboard_url: str = ""
 
     database_url: str = "postgresql+psycopg2://localhost:5432/affiliate"
     redis_url: str = "redis://localhost:6379/1"

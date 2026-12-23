@@ -70,6 +70,7 @@ def build_user_prompt(
     visual: dict | None = None,
     product_details: list[str] | None = None,
     pre_edited: bool = False,
+    winning_hooks: list[str] | None = None,
 ) -> str:
     limits = {
         p.value: {
@@ -102,6 +103,12 @@ def build_user_prompt(
             "ditempel ke video maupun cover, jadi hook hanya hidup di baris pertama caption dan "
             "judul; buat berbeda dari teks yang sudah ada di layar. Pakai seluruh video sebagai "
             "trim (kecuali melebihi batas durasi platform) dan kosongkan cuts."
+        )
+    if winning_hooks:
+        parts.append(
+            "Hook dari video sebelumnya yang penjualannya naik setelah diunggah. Pelajari polanya "
+            "(sudut pandang, detail yang disebut, panjang), jangan disalin:\n"
+            + "\n".join(f"- {h}" for h in winning_hooks)
         )
     if reviewer_note:
         parts.append(f"Catatan penyetuju dari rencana sebelumnya (wajib diikuti):\n{reviewer_note}")

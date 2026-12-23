@@ -16,6 +16,7 @@ from db.models import (
 from db.session import get_session
 from affiliate.engine import PermanentError, register_step
 from affiliate.planner.generate import generate_edit_plan
+from affiliate.products import sales
 from affiliate.products.catalog import missing_skus, video_products
 
 PLATFORMS = [Platform.youtube, Platform.instagram, Platform.shopee, Platform.tiktok]
@@ -37,7 +38,8 @@ def _available_moods(session) -> list[str]:
 
 def _plan_context(session, video: Video, transcript: Transcript) -> dict:
     details = [p.full_name for p in video_products(session, video) if p.full_name and p.full_name != p.name]
-    return {"visual": transcript.visual_json, "product_details": details, "pre_edited": video.pre_edited}
+    return {"visual": transcript.visual_json, "product_details": details, "pre_edited": video.pre_edited,
+            "winning_hooks": sales.winning_hooks(session, exclude_video_id=video.id)}
 
 
 @register_step("plan", requires=VideoStatus.analyzed, produces=VideoStatus.planned)

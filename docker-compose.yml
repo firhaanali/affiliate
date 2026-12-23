@@ -1,5 +1,13 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 x-app: &app
   image: affiliate-app:latest
+  restart: unless-stopped
+  logging: *logging
   env_file:
     - path: .env
       required: false
@@ -10,6 +18,7 @@ x-app: &app
   volumes:
     - media:/app/media
     - whisper-models:/root/.cache/huggingface
+    - ./credentials:/app/credentials:ro
   depends_on:
     db:
       condition: service_healthy
@@ -21,6 +30,8 @@ x-app: &app
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: affiliate
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -35,6 +46,8 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -58,7 +71,12 @@ services:
     <<: *app
     command: uvicorn app:app --host 0.0.0.0 --port 8000
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   worker-heavy:
     <<: *app
@@ -66,11 +84,11 @@ services:
 
   worker-light:
     <<: *app
-    command: celery -A affiliate.celery_app worker -Q light -n light@%h --loglevel=info --concurrency=2
+    command: celery -A affiliate.celery_app worker -Q light,celery -n light@%h --loglevel=info --concurrency=2
 
   beat:
     <<: *app
-    command: celery -A affiliate.celery_app beat --loglevel=info
+    command: celery -A affiliate.celery_app beat --loglevel=info --schedule /tmp/celerybeat-schedule
 
 volumes:
   pgdata:

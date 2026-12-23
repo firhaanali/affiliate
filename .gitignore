@@ -19,3 +19,4 @@ data/products.csv
 celerybeat-schedule*
 .run/
 dump.rdb
+backups/

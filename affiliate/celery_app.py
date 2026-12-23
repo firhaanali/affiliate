@@ -34,6 +34,8 @@ def beat_schedule(auto_publish: bool) -> dict:
         schedule["sync-catalog"] = {"task": "affiliate.sync_catalog", "schedule": crontab(hour=5, minute=30)}
         if settings.sales_api_user.strip() and settings.sales_api_password:
             schedule["sync-sales"] = {"task": "affiliate.sync_sales", "schedule": crontab(hour=5, minute=45)}
+        if settings.smtp_host.strip() and settings.email_to.strip():
+            schedule["daily-digest"] = {"task": "affiliate.send_daily_digest", "schedule": crontab(hour=7, minute=0)}
         if settings.telegram_bot_token:
             schedule["daily-picks"] = {"task": "affiliate.send_daily_picks", "schedule": crontab(hour=7, minute=0)}
     return {**schedule, **AUTO_PUBLISH_TASKS} if auto_publish else schedule
@@ -182,6 +184,13 @@ def send_daily_picks() -> int:
     if text:
         notify_approvers(text)
     return len(picks)
+
+
+@celery_app.task(name="affiliate.send_daily_digest")
+def send_daily_digest() -> bool:
+    from affiliate.report import send_daily_digest as run
+
+    return run()
 
 
 @celery_app.task(name="affiliate.weekly_report")

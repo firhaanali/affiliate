@@ -8,7 +8,7 @@ from sqlalchemy import delete, func, select
 
 from config.logging_config import get_logger
 from config.settings import settings
-from db.models import JobEvent, Product, ProductSale, Video
+from db.models import EditPlan, JobEvent, Product, ProductSale, Video
 from db.session import get_session
 from affiliate.products import dbusana
 from affiliate.products.catalog import video_skus
@@ -185,3 +185,60 @@ def sales_chart(
         "total": sum(b["units"] for b in bars),
         "peak": max((b["units"] for b in bars), default=0),
     }
+
+
+def finished_impacts(session, now: dt.date | None = None) -> list[dict]:
+    now = now or today()
+    first, last = now - dt.timedelta(days=WINDOW_DAYS * 2 - 1), now - dt.timedelta(days=WINDOW_DAYS)
+    since = dt.datetime.combine(first - dt.timedelta(days=1), dt.time(), dt.timezone.utc)
+    ids = list(session.scalars(select(JobEvent.video_id).where(
+        JobEvent.step == UPLOADED, JobEvent.created_at >= since).distinct()))
+    result = []
+    for vid, day in upload_days(session, ids).items():
+        if not first <= day <= last:
+            continue
+        video = session.get(Video, vid)
+        impact = video_impact(session, video, now)
+        if impact and impact["days"] == WINDOW_DAYS:
+            change = sum(p["after"] - p["before"] for p in impact["products"])
+            result.append({"video": video, "change": change, **impact})
+    return sorted(result, key=lambda x: (-x["change"], x["video"].id))
+
+
+MIN_WIN_UNITS = 3
+WIN_LOOKBACK_DAYS = 180
+HOOK_PLATFORMS = ("tiktok", "instagram", "shopee")
+
+
+def _hook(plan_json: dict) -> str | None:
+    platforms = plan_json.get("platforms") or {}
+    for name in HOOK_PLATFORMS:
+        caption = ((platforms.get(name) or {}).get("caption") or "").strip()
+        if caption:
+            return caption.splitlines()[0].strip()[:120]
+    return None
+
+
+def winning_hooks(session, exclude_video_id: int | None = None, limit: int = 3, now: dt.date | None = None) -> list[str]:
+    now = now or today()
+    since = dt.datetime.combine(now - dt.timedelta(days=WIN_LOOKBACK_DAYS), dt.time(), dt.timezone.utc)
+    ids = [vid for vid in session.scalars(select(JobEvent.video_id).where(
+        JobEvent.step == UPLOADED, JobEvent.created_at >= since).distinct()) if vid != exclude_video_id]
+    scored = []
+    for vid in ids:
+        impact = video_impact(session, session.get(Video, vid), now)
+        if not impact or impact["days"] < WINDOW_DAYS:
+            continue
+        change = sum(p["after"] - p["before"] for p in impact["products"])
+        if change >= MIN_WIN_UNITS:
+            scored.append((change, vid))
+    hooks: list[str] = []
+    for _, vid in sorted(scored, key=lambda x: (-x[0], x[1])):
+        plan = session.scalar(select(EditPlan.plan_json).where(EditPlan.video_id == vid)
+                              .order_by(EditPlan.version.desc()))
+        hook = _hook(plan or {})
+        if hook and hook not in hooks:
+            hooks.append(hook)
+        if len(hooks) == limit:
+            break
+    return hooks

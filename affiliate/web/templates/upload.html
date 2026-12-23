@@ -3,11 +3,11 @@
 {% block title %}Upload{% endblock %}
 {% block content %}
 <div class="head">
-  <h1>Upload video review</h1>
-  <a class="button" href="/upload/batch">Upload banyak video</a>
+  <h1>Upload a review video</h1>
+  <a class="button" href="/upload/batch">Upload many videos</a>
 </div>
 {% if not products %}
-<p class="mt-24 empty">Tambahkan produk dulu supaya nama, harga, dan link di video tidak dikarang. <a href="/products/new">Tambah produk</a></p>
+<p class="mt-24 empty">Add products first so names, prices, and links are never made up. <a href="/products/new">Add product</a></p>
 {% else %}
 <form method="post" action="/upload" enctype="multipart/form-data" class="upload-form" data-upload novalidate>
   <section class="panel upload-video">
@@ -15,19 +15,19 @@
     <div class="dropzone" data-drop>
       <span class="frame drop-frame" aria-hidden="true" data-file-frame></span>
       <video controls playsinline preload="metadata" hidden data-file-preview></video>
-      <strong data-file-name>Seret video ke sini</strong>
-      <small class="muted" data-file-meta>MP4, MOV, M4V, MKV, atau WEBM, maksimal 4 GB</small>
-      <label for="file" class="button" data-file-button>Pilih video</label>
+      <strong data-file-name>Drop a video here</strong>
+      <small class="muted" data-file-meta>MP4, MOV, M4V, MKV, or WEBM, up to 4 GB</small>
+      <label for="file" class="button" data-file-button>Choose video</label>
     </div>
     <input id="file" name="file" type="file" class="visually-hidden" accept="video/mp4,video/quicktime,video/x-m4v,video/x-matroska,video/webm,.mp4,.mov,.m4v,.mkv,.webm" data-max-bytes="{{ max_bytes }}" required>
     {% include "_upload_options.html" %}
   </section>
 
   <section class="panel upload-products">
-    <h2>Produk</h2>
+    <h2>Products</h2>
     {% if suggested %}
     <div class="field">
-      <span class="field-label">Saran hari ini</span>
+      <span class="field-label">Today's picks</span>
       <div class="quick-picks">
         {% for p in suggested %}
         <button type="button" class="quick-pick" data-pick="{{ p.sku }}">
@@ -40,11 +40,11 @@
     {% endif %}
 
     <div class="field">
-      <label for="main_sku" class="field-label" id="main-label" data-combo-opener>Produk utama</label>
+      <label for="main_sku" class="field-label" id="main-label" data-combo-opener>Main product</label>
       <span class="select" data-native-select>
         <select id="main_sku" name="main_sku" required>
-          <option value="">Pilih produk</option>
-          {% for p in products %}<option value="{{ p.sku }}" {% if p.sku == chosen %}selected{% endif %}>{{ p.name }} · {{ p.sku }}{% if p.stock == 0 %} (stok habis){% endif %}</option>{% endfor %}
+          <option value="">Choose product</option>
+          {% for p in products %}<option value="{{ p.sku }}" {% if p.sku == chosen %}selected{% endif %}>{{ p.name }} · {{ p.sku }}{% if p.stock == 0 %} (sold out){% endif %}</option>{% endfor %}
         </select>
       </span>
       {{ product_combo(products, "main-label", "main-options") }}
@@ -52,29 +52,29 @@
 
     {% if products|length > 1 %}
     <div class="field" data-extras data-max="{{ max_extra }}">
-      <div class="field-head"><span class="field-label">Produk lain di video ini</span><small class="muted" data-count>maksimal {{ max_extra }}</small></div>
-      <input type="search" placeholder="Cari nama atau SKU" aria-label="Cari produk lain" data-filter>
+      <div class="field-head"><span class="field-label">Other products in this video</span><small class="muted" data-count>up to {{ max_extra }}</small></div>
+      <input type="search" placeholder="Search name or SKU" aria-label="Search other products" data-filter>
       <div class="product-options">
         {% for p in products %}
         <label class="product-option" data-name="{{ (p.name ~ ' ' ~ p.sku) | lower }}">
           <input type="checkbox" name="extra_skus" value="{{ p.sku }}">
           {% if p.image_url %}<img src="{{ p.image_url }}" alt="" width="24" height="32" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="ph"></span>{% endif %}
           <span class="option-name">{{ p.name }}<small class="muted">{{ p.sku }}</small></span>
-          <small class="muted option-stock">{% if p.stock == 0 %}Stok habis{% elif p.stock is not none %}Stok {{ p.stock | number }}{% endif %}</small>
+          <small class="muted option-stock">{% if p.stock == 0 %}Sold out{% elif p.stock is not none %}Stock {{ p.stock | number }}{% endif %}</small>
         </label>
         {% endfor %}
-        <p class="muted none" data-no-match hidden>Tidak ada produk yang cocok</p>
+        <p class="muted none" data-no-match hidden>No matching products</p>
       </div>
     </div>
     {% endif %}
   </section>
 
   <div class="panel upload-submit">
-    <p class="summary" data-summary>Pilih video dan produk utama</p>
+    <p class="summary" data-summary>Choose a video and its main product</p>
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
     <p class="error" data-file-error hidden></p>
     <progress hidden max="100" value="0"></progress>
-    <button class="primary" type="submit">Upload dan proses</button>
+    <button class="primary" type="submit">Upload and process</button>
   </div>
 </form>
 {% endif %}

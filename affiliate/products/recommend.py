@@ -8,7 +8,6 @@ from sqlalchemy import select
 
 from config.settings import settings
 from db.models import Product, Video, VideoStatus
-from affiliate.planner.schema import format_count
 from affiliate.products.catalog import video_skus
 
 MIN_STOCK = 5
@@ -48,13 +47,13 @@ def daily_picks(session, now: dt.datetime | None = None, limit: int = 3) -> list
         score = math.log1p(sold) * 2 + min(stock, 50) / 25 + discount / 25 + (1.5 if made is None else 0) + (1 if is_new else 0)
         reasons = []
         if sold:
-            reasons.append(f"Terjual {format_count(sold)} dalam 90 hari")
-        reasons.append(f"Stok {format_count(stock)}")
+            reasons.append(f"{sold:,} sold in 90 days")
+        reasons.append(f"Stock {stock:,}")
         if discount:
-            reasons.append(f"Diskon {discount}%")
+            reasons.append(f"{discount}% off")
         if is_new:
-            reasons.append("Produk baru")
-        reasons.append("Belum pernah dibuat video" if made is None else f"Video terakhir {made.astimezone(ZoneInfo(settings.timezone)):%d/%m}")
+            reasons.append("New product")
+        reasons.append("No video yet" if made is None else f"Last video {made.astimezone(ZoneInfo(settings.timezone)):%d/%m}")
         picks.append({"score": score, "product": p, "reasons": reasons})
     picks.sort(key=lambda x: (-x["score"], x["product"].sku))
     return picks[:limit]
@@ -63,7 +62,7 @@ def daily_picks(session, now: dt.datetime | None = None, limit: int = 3) -> list
 def picks_message(picks: list[dict]) -> str | None:
     if not picks:
         return None
-    lines = ["Saran video hari ini"]
+    lines = ["Videos to make today"]
     for i, pick in enumerate(picks, start=1):
         product = pick["product"]
         lines.append(f"{i}. {product.name} ({product.sku}): {', '.join(pick['reasons'])}")

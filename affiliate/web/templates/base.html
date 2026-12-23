@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,12 +13,12 @@
 <header class="bar">
   <a class="brand" href="/"><span class="cart" aria-hidden="true"></span>Affiliate</a>
   <nav>
-    {% set nav = [("/", "Ringkasan"), ("/videos", "Antrian"), ("/upload", "Upload"), ("/products", "Produk")] %}
+    {% set nav = [("/", "Overview"), ("/videos", "Queue"), ("/upload", "Upload"), ("/products", "Products")] %}
     {% for href, label in nav %}
       <a href="{{ href }}" {% if request.url.path == href or (href != "/" and request.url.path.startswith(href)) %}aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
-  <form method="post" action="/logout"><button class="link">Keluar</button></form>
+  <form method="post" action="/logout"><button class="link">Sign out</button></form>
 </header>
 {% endif %}
 <main class="{% if bare %}narrow{% endif %}">

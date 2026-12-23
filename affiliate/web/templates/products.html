@@ -1,30 +1,30 @@
 {% extends "base.html" %}
-{% block title %}Produk{% endblock %}
+{% block title %}Products{% endblock %}
 {% block content %}
-<h1>Produk</h1>
-<p class="lead">Nama, harga, dan link di sini dipakai untuk teks di video, caption, dan daftar keranjang. AI tidak pernah mengarang harga.</p>
+<h1>Products</h1>
+<p class="lead">Names, prices, and links here feed the video text, captions, and cart lists. The AI never makes up prices.</p>
 
 <div class="panel sync-bar">
   {% if catalog_on %}
-  <p>Produk D'Busana diambil otomatis setiap pagi{% if last_sync %}, terakhir {{ last_sync | local }}{% endif %}</p>
-  <form method="post" action="/products/sync"><button class="primary">Sinkron sekarang</button></form>
+  <p>D'Busana products sync every morning{% if last_sync %}, last at {{ last_sync | local }}{% endif %}</p>
+  <form method="post" action="/products/sync"><button class="primary">Sync now</button></form>
   {% else %}
-  <p>Isi <code>CATALOG_API_URL</code> di <code>.env</code> supaya produk D'Busana diambil otomatis</p>
+  <p>Set <code>CATALOG_API_URL</code> in <code>.env</code> to sync D'Busana products</p>
   {% endif %}
 </div>
 
 {% if products %}
 <div class="product-tools" data-product-tools>
-  <input type="search" placeholder="Cari nama atau SKU" aria-label="Cari produk" data-product-search>
-  <div class="filters" role="group" aria-label="Saring produk">
-    <button type="button" data-product-filter="all" aria-pressed="true">Semua</button>
-    <button type="button" data-product-filter="in-stock" aria-pressed="false">Stok tersedia</button>
-    <button type="button" data-product-filter="no-video" aria-pressed="false">Belum ada video</button>
-    <button type="button" data-product-filter="sold-out" aria-pressed="false">Stok habis</button>
+  <input type="search" placeholder="Search name or SKU" aria-label="Search products" data-product-search>
+  <div class="filters" role="group" aria-label="Filter products">
+    <button type="button" data-product-filter="all" aria-pressed="true">All</button>
+    <button type="button" data-product-filter="in-stock" aria-pressed="false">In stock</button>
+    <button type="button" data-product-filter="no-video" aria-pressed="false">No video yet</button>
+    <button type="button" data-product-filter="sold-out" aria-pressed="false">Sold out</button>
   </div>
 </div>
 <table class="list" data-product-table>
-  <thead><tr><th>Produk</th><th class="num">Harga kini</th><th class="num">Stok</th><th class="num">Terjual 90 hari</th><th class="num">Video</th><th></th></tr></thead>
+  <thead><tr><th>Product</th><th class="num">Price</th><th class="num">Stock</th><th class="num">Sold in 90 days</th><th class="num">Video</th><th></th></tr></thead>
   <tbody>
   {% for p in products %}
     <tr data-name="{{ (p.name ~ ' ' ~ p.sku) | lower }}" data-stock="{{ p.stock if p.stock is not none else '' }}" data-videos="{{ usage.get(p.sku, 0) }}">
@@ -33,13 +33,13 @@
         <div><a href="/products/{{ p.sku }}">{{ p.name }}</a><small>{{ p.sku }}{% if not p.catalog_slug %} · manual{% endif %}</small></div>
       </div></td>
       <td class="num">{% if p.price_now %}{{ p.price_now | rupiah }}{% if p.discount_pct %} <small class="muted">−{{ p.discount_pct }}%</small>{% endif %}{% elif p.price %}{{ p.price | rupiah }}{% else %}<span class="muted">-</span>{% endif %}</td>
-      <td class="num" data-label="Stok">{{ p.stock | number }}</td>
-      <td class="num" data-label="Terjual">{{ p.sold_90d | number }}</td>
+      <td class="num" data-label="Stock">{{ p.stock | number }}</td>
+      <td class="num" data-label="Sold">{{ p.sold_90d | number }}</td>
       <td class="num" data-label="Video">{{ usage.get(p.sku, 0) }}</td>
       <td>
         {% if not p.catalog_slug and not usage.get(p.sku) %}
-        <form method="post" action="/products/{{ p.sku }}/delete" data-confirm="Hapus {{ p.name }}?">
-          <button class="link danger">Hapus</button>
+        <form method="post" action="/products/{{ p.sku }}/delete" data-confirm="Delete {{ p.name }}?">
+          <button class="link danger">Delete</button>
         </form>
         {% endif %}
       </td>
@@ -47,19 +47,19 @@
   {% endfor %}
   </tbody>
 </table>
-<p class="mt-16 muted" data-product-empty hidden>Tidak ada produk yang cocok</p>
+<p class="mt-16 muted" data-product-empty hidden>No matching products</p>
 {% else %}
-<p class="mt-24 empty">Belum ada produk.{% if catalog_on %} Tekan Sinkron sekarang untuk mengambil produk D'Busana{% endif %}</p>
+<p class="mt-24 empty">No products yet.{% if catalog_on %} Press Sync now to pull D'Busana products{% endif %}</p>
 {% endif %}
 
 <details class="manual" {% if import_error %}open{% endif %}>
-  <summary>Produk di luar D'Busana</summary>
+  <summary>Products outside D'Busana</summary>
   <div>
-    <p class="muted">Tambah satu per satu, atau impor CSV dengan kolom <code>sku</code>, <code>name</code>, <code>price</code>, <code>product_url</code></p>
-    <div class="row"><a class="button" href="/products/new">Tambah produk</a><a class="button" href="/products/export.csv">Ekspor CSV</a></div>
+    <p class="muted">Add them one by one, or import a CSV with the columns <code>sku</code>, <code>name</code>, <code>price</code>, <code>product_url</code></p>
+    <div class="row"><a class="button" href="/products/new">Add product</a><a class="button" href="/products/export.csv">Export CSV</a></div>
     <form method="post" action="/products/import" enctype="multipart/form-data" class="row">
       <input type="file" name="file" accept=".csv,text/csv" required>
-      <button>Impor CSV</button>
+      <button>Import CSV</button>
     </form>
     {% if import_error %}<p class="error">{{ import_error }}</p>{% endif %}
   </div>

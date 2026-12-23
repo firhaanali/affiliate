@@ -63,8 +63,8 @@ def test_home_counts_videos_per_group(web):
             s.add(Video(id=i, drive_file_id=f"d{i}", checksum=f"c{i}", source_type=SourceType.final,
                         sku="SKU-1", file_name=f"SKU-1-{i}.mp4", status=status))
     html = web.get("/").text
-    assert "2 Sedang diproses" in _text(html)
-    assert "1 Perlu review" in _text(html)
+    assert "2 Processing" in _text(html)
+    assert "1 Needs review" in _text(html)
     assert "SKU-1-4.mp4" in html
 
 
@@ -115,8 +115,8 @@ def test_rotating_the_session_secret_logs_everyone_out(web, monkeypatch):
 def test_history_and_renders_use_readable_labels():
     from affiliate.web.common import event_message, event_status, event_step
 
-    assert event_step("youtube_pack") == "Paket YouTube Shorts" and event_step("custom") == "custom"
-    assert event_status("succeeded") == "berhasil" and event_status("awaiting_approval") == "perlu review"
-    assert event_message("instagram v2 by web") == "Instagram Reels v2 oleh web"
-    assert event_message("by telegram:42") == "oleh telegram:42"
+    assert event_step("youtube_pack") == "YouTube Shorts pack" and event_step("custom") == "custom"
+    assert event_status("succeeded") == "succeeded" and event_status("awaiting_approval") == "needs review"
+    assert event_message("instagram v2 by web") == "Instagram Reels v2 by web"
+    assert event_message("by telegram:42") == "by telegram:42"
     assert event_message("render took 40s") == "render took 40s" and event_message(None) == ""

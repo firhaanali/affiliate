@@ -29,8 +29,8 @@ def test_picks_rank_demand_and_skip_low_stock_and_recent_videos(web_env):
     with get_session() as s:
         picks = daily_picks(s, NOW)
     assert [p["product"].sku for p in picks] == ["BEST", "MID", "LOW"]
-    assert picks[0]["reasons"] == ["Terjual 500 dalam 90 hari", "Stok 20", "Belum pernah dibuat video"]
-    assert picks[1]["reasons"][-1].startswith("Video terakhir")
+    assert picks[0]["reasons"] == ["500 sold in 90 days", "Stock 20", "No video yet"]
+    assert picks[1]["reasons"][-1].startswith("Last video")
 
 
 def test_discount_and_new_products_lift_the_score(web_env):
@@ -39,7 +39,7 @@ def test_discount_and_new_products_lift_the_score(web_env):
     with get_session() as s:
         picks = daily_picks(s, NOW, limit=5)
     assert picks[0]["product"].sku == "PROMO"
-    assert "Diskon 60%" in picks[0]["reasons"] and "Produk baru" in picks[0]["reasons"]
+    assert "60% off" in picks[0]["reasons"] and "New product" in picks[0]["reasons"]
 
 
 def test_failed_videos_do_not_block_a_product_and_counts_use_separators(web_env):
@@ -51,7 +51,7 @@ def test_failed_videos_do_not_block_a_product_and_counts_use_separators(web_env)
     with get_session() as s:
         picks = daily_picks(s, NOW)
     assert picks[0]["product"].sku == "LATANA"
-    assert picks[0]["reasons"][:2] == ["Terjual 1.700 dalam 90 hari", "Stok 1.610"]
+    assert picks[0]["reasons"][:2] == ["1,700 sold in 90 days", "Stock 1,610"]
 
 
 def test_daily_picks_task_sends_one_message(web_env, monkeypatch):
@@ -64,7 +64,7 @@ def test_daily_picks_task_sends_one_message(web_env, monkeypatch):
     with get_session() as s:
         s.add(_product("NIKI", sold=12))
     assert send_daily_picks() == 1
-    assert sent[0].startswith("Saran video hari ini\n1. Niki (NIKI): Terjual 12 dalam 90 hari")
+    assert sent[0].startswith("Videos to make today\n1. Niki (NIKI): 12 sold in 90 days")
 
 
 def test_daily_picks_are_scheduled_only_with_catalog_and_telegram(monkeypatch):

@@ -11,7 +11,8 @@ FRAME_WIDTH = 512
 SYSTEM_PROMPT = """\
 Kamu membantu afiliator fashion memahami isi video pendeknya dari beberapa frame berurutan. \
 Jelaskan hanya yang benar-benar terlihat. Jangan menebak bahan, ukuran, harga, atau merek \
-yang tidak tertulis. Keluarkan HANYA satu objek JSON tanpa markdown dengan kunci:
+yang tidak tertulis. Tulis semua nilai dalam bahasa Inggris, kecuali teks_di_layar yang disalin \
+persis. Keluarkan HANYA satu objek JSON tanpa markdown dengan kunci:
 - "ringkasan": 1-2 kalimat tentang apa yang terjadi di video
 - "produk": tampilan produk yang terlihat: jenis pakaian, warna, potongan, detail (kancing, \
 lipit, motif), dan cara dipakai
@@ -45,4 +46,10 @@ def describe_video(path: Path, duration_s: float, product_names: str, provider: 
     provider = provider if provider is not None else get_provider()
     response = provider.complete(SYSTEM_PROMPT, f"Produk di video menurut pemilik: {product_names}", images=frames)
     raw = parse_json_object(response.text)
-    return {key: str(raw.get(key) or "").strip()[:limit] for key, limit in LIMITS.items()}
+    return {key: _text(raw.get(key))[:limit] for key, limit in LIMITS.items()}
+
+
+def _text(value) -> str:
+    if isinstance(value, list):
+        return ", ".join(str(v).strip() for v in value if str(v).strip())
+    return str(value or "").strip()

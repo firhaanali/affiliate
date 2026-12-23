@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% set bare = True %}
-{% block title %}Masuk{% endblock %}
+{% block title %}Sign in{% endblock %}
 {% block content %}
 <h1 class="login-brand"><span class="cart" aria-hidden="true"></span>Affiliate</h1>
 <form method="post" action="/login" class="panel stack login">
   <label for="password">Password</label>
   <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <button class="primary">Masuk</button>
+  <button class="primary">Sign in</button>
 </form>
 {% endblock %}

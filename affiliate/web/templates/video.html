@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Video #{{ video.id }}{% endblock %}
 {% block content %}
-<a class="back" href="/videos">Kembali ke antrian</a>
+<a class="back" href="/videos">Back to queue</a>
 <div class="head">
   <h1><span class="id">#{{ video.id }}</span>{{ video.file_name }}</h1>
   <span class="status s-{{ video.status }}">{{ STATUS_LABELS.get(video.status, video.status) }}</span>
 </div>
-{% if busy %}<p class="mt-8 auto" data-refresh="10"><span class="dot" aria-hidden="true"></span>Sedang diproses, halaman ini diperbarui otomatis</p>{% endif %}
+{% if busy %}<p class="mt-8 auto" data-refresh="10"><span class="dot" aria-hidden="true"></span>Processing; this page refreshes on its own</p>{% endif %}
 
 <div class="detail">
   {% if has_cover %}<img class="frame" src="/videos/{{ video.id }}/cover" alt="Cover video #{{ video.id }}">{% else %}<span class="frame"></span>{% endif %}
@@ -14,31 +14,31 @@
     {% if video.status in ("awaiting_approval", "approved", "completed", "ready") or can_retry %}
     <div class="row">
       {% if video.status == "awaiting_approval" %}<a class="button primary" href="/videos/{{ video.id }}/review">Review video</a>{% endif %}
-      {% if video.status in ("approved", "completed", "ready") %}<a class="button primary" href="/videos/{{ video.id }}/packs">Buka paket unggah</a>{% endif %}
-      {% if can_retry %}<form method="post" action="/videos/{{ video.id }}/retry"><button class="primary">Proses ulang</button></form>{% endif %}
+      {% if video.status in ("approved", "completed", "ready") %}<a class="button primary" href="/videos/{{ video.id }}/packs">Open upload packs</a>{% endif %}
+      {% if can_retry %}<form method="post" action="/videos/{{ video.id }}/retry"><button class="primary">Retry</button></form>{% endif %}
     </div>
     {% endif %}
 
     <section>
-      <h2>Produk</h2>
+      <h2>Products</h2>
       <ul class="plain">
         {% for sku, name in products %}
-        <li><code>{{ sku }}</code> {% if name %}{{ name }}{% else %}<span class="error">Belum ada di daftar produk. <a href="/products/new">Tambahkan</a>, lalu proses ulang</span>{% endif %}</li>
+        <li><code>{{ sku }}</code> {% if name %}{{ name }}{% else %}<span class="error">Not in the product list yet. <a href="/products/new">Add it</a>, then retry</span>{% endif %}</li>
         {% endfor %}
       </ul>
     </section>
 
     <section>
-      <h2>Cara proses</h2>
+      <h2>Processing</h2>
       <ul class="plain">{% for m in modes %}<li>{{ m }}</li>{% endfor %}</ul>
     </section>
 
     {% if visual.ringkasan %}
     <section>
-      <h2>Yang terlihat di video</h2>
+      <h2>What the video shows</h2>
       <p>{{ visual.ringkasan }}</p>
       {% if visual.produk %}<p class="muted mt-8">{{ visual.produk }}</p>{% endif %}
-      {% if visual.teks_di_layar %}<p class="meta mt-8">Teks di layar: {{ visual.teks_di_layar }}</p>{% endif %}
+      {% if visual.teks_di_layar %}<p class="meta mt-8">On-screen text: {{ visual.teks_di_layar }}</p>{% endif %}
     </section>
     {% endif %}
 
@@ -46,11 +46,11 @@
     <section>
       <h2>Render</h2>
       <table class="list">
-        <thead><tr><th>Platform</th><th class="num">Versi</th><th class="num">Durasi</th><th>QC</th></tr></thead>
+        <thead><tr><th>Platform</th><th class="num">Version</th><th class="num">Length</th><th>QC</th></tr></thead>
         <tbody>
         {% for r in video.renders %}
         <tr><td>{{ PLATFORM_LABELS.get(r.platform, r.platform) }}</td><td class="num meta">v{{ r.plan_version }}</td>
-            <td class="num meta">{{ ("%.1f"|format(r.duration_s)).replace(".", ",") ~ " dtk" if r.duration_s else "-" }}</td><td>{{ QC_LABELS.get(r.qc_status, r.qc_status) }}</td></tr>
+            <td class="num meta">{{ "%.1f s"|format(r.duration_s) if r.duration_s else "-" }}</td><td>{{ QC_LABELS.get(r.qc_status, r.qc_status) }}</td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -58,14 +58,14 @@
     {% endif %}
 
     <section>
-      <h2>Riwayat</h2>
+      <h2>History</h2>
       <ol class="timeline">
         {% for e in video.job_events %}
         <li><span class="when">{{ e.created_at | local }}</span>
           <span><strong>{{ e.step | event_step }}</strong>{% if e.step != "uploaded" %} {{ e.status | event_status }}{% endif %}
           {% if e.message %}<small class="{{ 'error' if e.status == 'failed' else '' }}">{{ e.message | event_message }}</small>{% endif %}</span></li>
         {% else %}
-        <li class="muted">Belum ada langkah yang berjalan</li>
+        <li class="muted">No steps have run yet</li>
         {% endfor %}
       </ol>
     </section>

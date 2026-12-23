@@ -11,60 +11,60 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from config.settings import settings
-from affiliate.planner.schema import format_count, format_price
+from affiliate.planner.schema import format_price
 
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=HERE / "templates")
 
 STATUS_LABELS = {
-    "discovered": "Baru masuk",
-    "analyzed": "Transkrip selesai",
-    "planned": "Rencana edit selesai",
-    "rendered": "Render selesai",
-    "qc_failed": "Gagal QC, dirender ulang",
-    "awaiting_approval": "Perlu review",
-    "approved": "Disetujui, paket disiapkan",
-    "ready": "Siap unggah",
-    "rejected": "Ditolak, dibuat ulang",
-    "completed": "Selesai",
-    "closed": "Ditutup",
-    "failed": "Gagal",
+    "discovered": "New",
+    "analyzed": "Transcribed",
+    "planned": "Edit plan ready",
+    "rendered": "Rendered",
+    "qc_failed": "Failed QC, rendering again",
+    "awaiting_approval": "Needs review",
+    "approved": "Approved, preparing packs",
+    "ready": "Ready to upload",
+    "rejected": "Rejected, redoing",
+    "completed": "Done",
+    "closed": "Closed",
+    "failed": "Failed",
 }
 PLATFORM_LABELS = {"tiktok": "TikTok", "shopee": "Shopee Video", "youtube": "YouTube Shorts",
                    "instagram": "Instagram Reels"}
-QC_LABELS = {"pending": "Menunggu", "passed": "Lolos", "failed": "Gagal"}
+QC_LABELS = {"pending": "Pending", "passed": "Passed", "failed": "Failed"}
 STEP_LABELS = {
-    "analyze": "Transkrip", "plan": "Rencana edit", "replan": "Rencana edit ulang", "render": "Render",
-    "qc": "Cek kualitas", "rerender": "Render ulang", "approval": "Keputusan review", "retry": "Proses ulang",
-    "pack": "Paket unggah", "uploaded": "Ditandai diunggah", "publish": "Publikasi",
-    **{f"{key}_pack": f"Paket {label}" for key, label in PLATFORM_LABELS.items()},
+    "analyze": "Transcript", "plan": "Edit plan", "replan": "New edit plan", "render": "Render",
+    "qc": "Quality check", "rerender": "Render again", "approval": "Review decision", "retry": "Retry",
+    "pack": "Upload pack", "uploaded": "Marked uploaded", "publish": "Publish",
+    **{f"{key}_pack": f"{label} pack" for key, label in PLATFORM_LABELS.items()},
 }
-EVENT_STATUS_LABELS = {"succeeded": "berhasil", "done": "selesai", "failed": "gagal"}
+EVENT_STATUS_LABELS = {"succeeded": "succeeded", "done": "done", "failed": "failed"}
 _BY = re.compile(r"^(?:(\w+) v(\d+) )?by (.+)$")
 
 MESSAGES = {
-    "logged_out": "Anda sudah keluar",
-    "product_saved": "Produk disimpan",
-    "product_deleted": "Produk dihapus",
-    "product_in_use": "Produk ini dipakai video, jadi tidak bisa dihapus",
-    "products_imported": "CSV diimpor",
-    "catalog_synced": "Produk D'Busana disinkronkan",
-    "catalog_failed": "Sinkron gagal: katalog D'Busana tidak bisa dihubungi. Coba lagi sebentar lagi.",
-    "catalog_off": "Isi CATALOG_API_URL di .env untuk mengambil produk D'Busana",
-    "synced_readonly": "Produk ini diambil dari D'Busana; ubah datanya di toko, lalu sinkronkan",
-    "uploaded": "Video diunggah dan mulai diproses",
-    "duplicate": "Video yang sama sudah pernah diunggah. Ini video yang sudah ada.",
-    "queued_later": "Video tersimpan, tapi worker belum berjalan. Jalankan scripts/run.sh start; video diproses otomatis.",
-    "retrying": "Video diproses ulang dari langkah yang gagal",
-    "cannot_retry": "Video ini tidak bisa diproses ulang dari sini",
-    "not_awaiting": "Video ini sedang tidak menunggu review",
-    "approved": "Disetujui. Paket unggah sedang disiapkan.",
-    "rejected": "Ditolak. Rencana edit baru sedang dibuat.",
-    "stale": "Versi ini sudah kedaluwarsa; ada rencana edit yang lebih baru",
-    "already_decided": "Video ini sudah diputuskan sebelumnya",
-    "not_ready": "Paket unggah tersedia setelah video disetujui",
-    "marked_uploaded": "Ditandai sudah diunggah",
-    "already_uploaded": "Platform ini sudah ditandai sebelumnya",
+    "logged_out": "You are signed out",
+    "product_saved": "Product saved",
+    "product_deleted": "Product deleted",
+    "product_in_use": "This product is used by a video, so it cannot be deleted",
+    "products_imported": "CSV imported",
+    "catalog_synced": "D'Busana products synced",
+    "catalog_failed": "Sync failed: the D'Busana catalog could not be reached. Try again in a moment.",
+    "catalog_off": "Set CATALOG_API_URL in .env to pull D'Busana products",
+    "synced_readonly": "This product comes from D'Busana; change it in the store, then sync",
+    "uploaded": "Video uploaded and processing started",
+    "duplicate": "The same video was uploaded before. This is the existing one.",
+    "queued_later": "Video saved, but the worker is not running. Run scripts/run.sh start and it will be processed.",
+    "retrying": "Retrying the video from the step that failed",
+    "cannot_retry": "This video cannot be retried from here",
+    "not_awaiting": "This video is not waiting for review",
+    "approved": "Approved. Upload packs are being prepared.",
+    "rejected": "Rejected. A new edit plan is being made.",
+    "stale": "This version is out of date; a newer edit plan exists",
+    "already_decided": "This video was already decided",
+    "not_ready": "Upload packs are available once the video is approved",
+    "marked_uploaded": "Marked as uploaded",
+    "already_uploaded": "This platform was already marked",
 }
 
 
@@ -95,11 +95,11 @@ def event_message(message: str | None) -> str:
         return message or ""
     platform, version, who = match.groups()
     prefix = f"{PLATFORM_LABELS.get(platform, platform)} v{version} " if platform else ""
-    return f"{prefix}oleh {who}"
+    return f"{prefix}by {who}"
 
 
 def number(value) -> str:
-    return "-" if value is None else format_count(value)
+    return "-" if value is None else f"{int(value):,}"
 
 
 templates.env.globals["STATUS_LABELS"] = STATUS_LABELS

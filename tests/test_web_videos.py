@@ -50,7 +50,7 @@ def test_upload_keeps_edited_and_muted_choices(web, queued):
         video = s.get(Video, 1)
         assert video.pre_edited and video.mute_audio
     page = web.get("/videos/1").text
-    assert "Sudah diedit" in page and "Suara dihapus" in page
+    assert "Already edited" in page and "Sound removed" in page
 
 
 def test_batch_upload_gets_json_answers(web, queued):
@@ -62,7 +62,7 @@ def test_batch_upload_gets_json_answers(web, queued):
     assert first.status_code == 200 and first.json() == {"video_id": 1, "result": "uploaded"}
     assert send("copy.mp4", b"one").json() == {"video_id": 1, "result": "duplicate"}
     bad = send("b.mp4", b"two", sku="NOPE")
-    assert bad.status_code == 422 and bad.json() == {"error": "Pilih produk utama dari daftar."}
+    assert bad.status_code == 422 and bad.json() == {"error": "Choose the main product from the list."}
     assert send("c.txt", b"three").json()["error"].startswith("Format .txt")
     with get_session() as s:
         assert s.get(Video, 1).pre_edited and not s.get(Video, 1).has_narration
@@ -84,10 +84,10 @@ def test_same_video_twice_points_to_the_first_one(web, web_env, queued):
 
 
 @pytest.mark.parametrize("form,name,content,error", [
-    ({"main_sku": ""}, "a.mp4", b"x", "Pilih produk utama"),
-    ({"main_sku": "NOPE"}, "a.mp4", b"x", "Pilih produk utama"),
-    ({}, "a.txt", b"x", "tidak didukung"),
-    ({}, "a.mp4", b"", "File kosong"),
+    ({"main_sku": ""}, "a.mp4", b"x", "Choose the main product"),
+    ({"main_sku": "NOPE"}, "a.mp4", b"x", "Choose the main product"),
+    ({}, "a.txt", b"x", "is not supported"),
+    ({}, "a.mp4", b"", "The file is empty"),
 ])
 def test_bad_uploads_are_rejected(web, web_env, queued, form, name, content, error):
     response = _upload(web, content=content, name=name, **form)
@@ -102,7 +102,7 @@ def test_too_many_products_rejected(web, queued):
         for i in range(5):
             s.add(Product(sku=f"P-{i}", name=f"P {i}"))
     response = _upload(web, extra_skus=[f"P-{i}" for i in range(5)])
-    assert response.status_code == 422 and "1 sampai 5 produk" in response.text
+    assert response.status_code == 422 and "1 to 5 products" in response.text
 
 
 def test_upload_without_worker_is_kept_for_later(web, monkeypatch, queued):
@@ -135,7 +135,7 @@ def test_retry_failed_video_resumes_from_failed_step(web, queued):
     _video(VideoStatus.failed)
     with get_session() as s:
         s.add(JobEvent(video_id=7, step="render", status="failed", message="ffmpeg"))
-    assert "Proses ulang" in web.get("/videos/7").text
+    assert ">Retry</button>" in web.get("/videos/7").text
     assert web.post("/videos/7/retry").headers["location"] == "/videos/7?m=retrying"
     with get_session() as s:
         assert s.get(Video, 7).status == VideoStatus.planned
@@ -147,14 +147,14 @@ def test_publish_failures_are_not_retried_here(web, queued):
     _video(VideoStatus.failed)
     with get_session() as s:
         s.add(JobEvent(video_id=7, step="publish", status="failed"))
-    assert "Proses ulang" not in web.get("/videos/7").text
+    assert ">Retry</button>" not in web.get("/videos/7").text
     assert web.post("/videos/7/retry").headers["location"] == "/videos/7?m=cannot_retry"
 
 
 def test_detail_flags_missing_products_and_404(web, queued):
     _video(VideoStatus.discovered, extra_skus=["GONE-1"])
     html = web.get("/videos/7").text
-    assert "Niki Dress" in html and "GONE-1" in html and "Belum ada di daftar produk" in html
+    assert "Niki Dress" in html and "GONE-1" in html and "Not in the product list yet" in html
     assert web.get("/videos/999").status_code == 404
 
 

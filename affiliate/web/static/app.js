@@ -4,7 +4,7 @@ document.addEventListener("click", async (event) => {
   const source = document.getElementById(button.dataset.copy);
   await navigator.clipboard.writeText(source.value ?? source.textContent);
   const label = button.textContent;
-  button.textContent = "Tersalin";
+  button.textContent = "Copied";
   setTimeout(() => { button.textContent = label; }, 1500);
 });
 
@@ -23,11 +23,11 @@ document.addEventListener("submit", (event) => {
 const VIDEO_TYPES = [".mp4", ".mov", ".m4v", ".mkv", ".webm"];
 const fileSize = (bytes) => {
   const [value, unit] = bytes >= 1024 ** 3 ? [bytes / 1024 ** 3, "GB"] : bytes >= 1024 ** 2 ? [bytes / 1024 ** 2, "MB"] : [bytes / 1024, "KB"];
-  return `${value.toLocaleString("id-ID", { maximumFractionDigits: 1 })} ${unit}`;
+  return `${value.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${unit}`;
 };
 const fileProblem = (file, maxBytes) => {
-  if (!VIDEO_TYPES.some((ext) => file.name.toLowerCase().endsWith(ext))) return "Format video tidak didukung";
-  if (file.size > maxBytes) return "Video lebih dari 4 GB";
+  if (!VIDEO_TYPES.some((ext) => file.name.toLowerCase().endsWith(ext))) return "This video format is not supported";
+  if (file.size > maxBytes) return "The video is larger than 4 GB";
   return "";
 };
 const words = (text) => text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
@@ -82,7 +82,7 @@ const makeCombo = (combo, onChange) => {
     const image = combo.querySelector("[data-combo-image]");
     image.hidden = !row || !row.dataset.image;
     if (!image.hidden) image.src = row.dataset.image;
-    combo.querySelector("[data-combo-label]").textContent = row ? row.dataset.label : "Pilih produk";
+    combo.querySelector("[data-combo-label]").textContent = row ? row.dataset.label : "Choose product";
     combo.querySelector("[data-combo-meta]").textContent = row ? row.dataset.meta : "";
     trigger.classList.toggle("has-value", Boolean(row));
   };
@@ -156,8 +156,8 @@ if (uploadForm) {
   const showSummary = () => {
     const file = fileInput.files[0];
     const option = main.selectedOptions[0];
-    const parts = [file ? file.name : "Video belum dipilih", option && option.value ? option.textContent.split(" · ")[0] : "Produk utama belum dipilih"];
-    if (extraCount()) parts.push(`${extraCount()} produk lain`);
+    const parts = [file ? file.name : "No video chosen", option && option.value ? option.textContent.split(" · ")[0] : "No main product chosen"];
+    if (extraCount()) parts.push(`${extraCount()} other products`);
     summary.textContent = parts.join(" · ");
     summary.classList.toggle("incomplete", !file || !main.value);
     if (fileError.dataset.missing && file && main.value) {
@@ -192,7 +192,7 @@ if (uploadForm) {
       previewUrl = URL.createObjectURL(file);
       preview.src = `${previewUrl}#t=0.1`;
     }
-    fileButton.textContent = file ? "Ganti video" : "Pilih video";
+    fileButton.textContent = file ? "Change video" : "Choose video";
     uploadForm.querySelector("[data-file-frame]").hidden = !preview.hidden;
     drop.classList.toggle("has-file", Boolean(file));
     fileName.textContent = file ? file.name : emptyName;
@@ -236,7 +236,7 @@ if (uploadForm) {
     extraBoxes.forEach((b) => {
       b.disabled = b.value === main.value || (!b.checked && checked >= max);
     });
-    extras.querySelector("[data-count]").textContent = checked ? `${checked} dari maksimal ${max}` : `maksimal ${max}`;
+    extras.querySelector("[data-count]").textContent = checked ? `${checked} of up to ${max}` : `up to ${max}`;
   };
   if (extras) {
     const rows = [...extras.querySelectorAll("[data-name]")];
@@ -269,7 +269,7 @@ if (uploadForm) {
   uploadForm.addEventListener("submit", (event) => {
     event.preventDefault();
     if (showFile()) return;
-    const missing = !fileInput.files[0] ? "Pilih video dulu" : !main.value ? "Pilih produk utama dulu" : "";
+    const missing = !fileInput.files[0] ? "Choose a video first" : !main.value ? "Choose the main product first" : "";
     fileError.textContent = missing;
     fileError.hidden = !missing;
     if (missing) {
@@ -294,11 +294,11 @@ if (uploadForm) {
     };
     xhr.onerror = () => {
       submit.disabled = false;
-      submit.textContent = "Upload gagal, coba lagi";
+      submit.textContent = "Upload failed, try again";
     };
     bar.hidden = false;
     submit.disabled = true;
-    submit.textContent = "Mengunggah...";
+    submit.textContent = "Uploading...";
     xhr.send(new FormData(uploadForm));
   });
 }
@@ -317,9 +317,9 @@ if (batchForm) {
   let sending = false;
 
   const RESULTS = {
-    uploaded: "Masuk antrean",
-    duplicate: "Sudah pernah diupload",
-    queued_later: "Tersimpan, diproses saat worker aktif",
+    uploaded: "Queued",
+    duplicate: "Already uploaded before",
+    queued_later: "Saved, processed once the worker runs",
   };
 
   const setStatus = (item, text, kind = "") => {
@@ -333,14 +333,14 @@ if (batchForm) {
     const missing = waiting.filter((item) => !item.combo.value).length;
     const done = items.filter((item) => item.done).length;
     const parts = [];
-    if (waiting.length) parts.push(`${waiting.length} video siap diupload`);
-    if (missing) parts.push(`${missing} belum dipilih produknya`);
-    if (done) parts.push(`${done} selesai`);
-    summary.textContent = parts.length ? parts.join(" · ") : "Pilih video yang mau diupload";
+    if (waiting.length) parts.push(`${waiting.length} ready to upload`);
+    if (missing) parts.push(`${missing} without a product`);
+    if (done) parts.push(`${done} done`);
+    summary.textContent = parts.length ? parts.join(" · ") : "Choose the videos to upload";
     summary.classList.toggle("incomplete", !waiting.length || missing > 0);
     if (!sending) {
       submit.disabled = !waiting.length;
-      submit.textContent = waiting.length ? `Upload ${waiting.length} video` : "Upload semua";
+      submit.textContent = waiting.length ? `Upload ${waiting.length} ${waiting.length === 1 ? "video" : "videos"}` : "Upload all";
     }
   };
 
@@ -400,7 +400,7 @@ if (batchForm) {
     xhr.open("POST", batchForm.action);
     xhr.setRequestHeader("Accept", "application/json");
     xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) setStatus(item, `Mengunggah ${Math.round((e.loaded / e.total) * 100)}%`);
+      if (e.lengthComputable) setStatus(item, `Uploading ${Math.round((e.loaded / e.total) * 100)}%`);
     };
     xhr.onload = () => {
       let body = {};
@@ -413,18 +413,18 @@ if (batchForm) {
         item.done = true;
         item.row.classList.add("done");
         setStatus(item, "", "ok");
-        item.status.append(`${RESULTS[body.result] || "Selesai"} · `,
-          Object.assign(document.createElement("a"), { href: `/videos/${body.video_id}`, textContent: "Lihat" }));
+        item.status.append(`${RESULTS[body.result] || "Done"} · `,
+          Object.assign(document.createElement("a"), { href: `/videos/${body.video_id}`, textContent: "Open" }));
       } else {
-        setStatus(item, body.error || "Upload gagal, coba lagi", "error");
+        setStatus(item, body.error || "Upload failed, try again", "error");
       }
       resolve();
     };
     xhr.onerror = () => {
-      setStatus(item, "Koneksi terputus, coba lagi", "error");
+      setStatus(item, "Connection lost, try again", "error");
       resolve();
     };
-    setStatus(item, "Mengunggah 0%");
+    setStatus(item, "Uploading 0%");
     xhr.send(data);
   });
 
@@ -433,13 +433,13 @@ if (batchForm) {
     const waiting = pending();
     const missing = waiting.filter((item) => !item.combo.value);
     if (missing.length) {
-      missing.forEach((item) => setStatus(item, "Pilih produk dulu", "error"));
+      missing.forEach((item) => setStatus(item, "Choose a product first", "error"));
       missing[0].combo.open();
       return;
     }
     sending = true;
     submit.disabled = true;
-    submit.textContent = "Mengunggah...";
+    submit.textContent = "Uploading...";
     for (const item of waiting) await send(item);
     sending = false;
     refresh();

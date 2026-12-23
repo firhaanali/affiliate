@@ -28,7 +28,7 @@ def login_form(request: Request):
 def login(request: Request, password: str = Form("")):
     if not auth.password_ok(password):
         time.sleep(1)
-        return page(request, "login.html", status_code=401, error="Password salah.")
+        return page(request, "login.html", status_code=401, error="Wrong password.")
     response = RedirectResponse("/", status_code=303)
     response.set_cookie(auth.COOKIE, auth.new_session(), max_age=auth.MAX_AGE_S,
                         httponly=True, samesite="strict", secure=request.url.scheme == "https")

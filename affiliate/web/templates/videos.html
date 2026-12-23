@@ -1,20 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Antrian{% endblock %}
+{% block title %}Queue{% endblock %}
 {% block content %}
 <div class="head">
   <h1>{{ label }}</h1>
   <a class="button primary" href="/upload">Upload video</a>
 </div>
 <nav class="filters">
-  <a href="/videos" {% if not group %}aria-current="page"{% endif %}>Semua</a>
+  <a href="/videos" {% if not group %}aria-current="page"{% endif %}>All</a>
   {% for key, (name, _) in groups.items() %}
   <a href="/videos?group={{ key }}" {% if group == key %}aria-current="page"{% endif %}>{{ name }}</a>
   {% endfor %}
 </nav>
-{% if busy %}<p class="auto" data-refresh="10"><span class="dot" aria-hidden="true"></span>Ada video yang sedang diproses, halaman ini diperbarui otomatis</p>{% endif %}
+{% if busy %}<p class="auto" data-refresh="10"><span class="dot" aria-hidden="true"></span>Some videos are processing; this page refreshes on its own</p>{% endif %}
 {% if rows %}
 <table class="list">
-  <thead><tr><th>Video</th><th>Produk</th><th>Status</th><th class="num">Diperbarui</th></tr></thead>
+  <thead><tr><th>Video</th><th>Products</th><th>Status</th><th class="num">Updated</th></tr></thead>
   <tbody>
   {% for v in rows %}
     <tr>
@@ -31,6 +31,6 @@
   </tbody>
 </table>
 {% else %}
-<p class="empty">Tidak ada video di sini</p>
+<p class="empty">No videos here</p>
 {% endif %}
 {% endblock %}

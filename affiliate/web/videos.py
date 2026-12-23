@@ -21,11 +21,11 @@ log = get_logger(__name__)
 router = APIRouter()
 
 GROUPS = {
-    "review": ("Perlu review", ("awaiting_approval",)),
-    "ready": ("Siap unggah", ("approved", "completed")),
-    "working": ("Sedang diproses", ("discovered", "analyzed", "planned", "rendered", "qc_failed", "rejected")),
-    "failed": ("Gagal", ("failed",)),
-    "done": ("Selesai", ("completed", "closed")),
+    "review": ("Needs review", ("awaiting_approval",)),
+    "ready": ("Ready to upload", ("approved", "completed")),
+    "working": ("Processing", ("discovered", "analyzed", "planned", "rendered", "qc_failed", "rejected")),
+    "failed": ("Failed", ("failed",)),
+    "done": ("Done", ("completed", "closed")),
 }
 WORKING = set(GROUPS["working"][1])
 
@@ -82,7 +82,7 @@ def upload(request: Request, file: UploadFile, main_sku: str = Form(""),
     with get_session() as s:
         known = {p.sku for p in _products(s)}
     if not main_sku or not set(skus) <= known:
-        return rejected("Pilih produk utama dari daftar.")
+        return rejected("Choose the main product from the list.")
     try:
         stored = store_upload(file.file, file.filename or "", skus, has_narration=bool(narration),
                               pre_edited=bool(pre_edited), mute_audio=bool(mute_audio))
@@ -100,7 +100,7 @@ def upload(request: Request, file: UploadFile, main_sku: str = Form(""),
 
 @router.get("/videos")
 def list_videos(request: Request, group: str = ""):
-    label, statuses = GROUPS.get(group, ("Semua video", None))
+    label, statuses = GROUPS.get(group, ("All videos", None))
     with get_session() as s:
         query = select(Video).order_by(Video.updated_at.desc(), Video.id.desc()).limit(200)
         waiting = waiting_for_upload(s)
@@ -142,10 +142,10 @@ def video_detail(request: Request, video_id: int):
         transcript = s.get(Transcript, video_id)
         visual = (transcript.visual_json if transcript else None) or {}
         modes = [label for on, label in (
-            (video.has_narration, "Ada narasi: subtitle dan pemotongan jeda"),
-            (not video.has_narration, "Tanpa narasi: subtitle dilewati"),
-            (video.pre_edited, "Sudah diedit: teks, musik, dan warna dibiarkan"),
-            (video.mute_audio, "Suara dihapus: pasang lagu di aplikasi"),
+            (video.has_narration, "Narrated: subtitles and pause trimming"),
+            (not video.has_narration, "No narration: subtitles skipped"),
+            (video.pre_edited, "Already edited: text, music, and colors kept"),
+            (video.mute_audio, "Sound removed: add a sound in the app"),
         ) if on]
     return page(request, "video.html", video=detail, products=products, can_retry=can_retry, has_cover=has_cover,
                 busy=detail["status"] in WORKING, modes=modes, visual=visual)

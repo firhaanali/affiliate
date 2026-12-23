@@ -41,9 +41,9 @@ def store_upload(stream: BinaryIO, file_name: str, skus: list[str], *, has_narra
     name = Path(file_name or "").name[:300]
     suffix = Path(name).suffix.lower()
     if suffix not in VIDEO_SUFFIXES:
-        raise UploadRejected(f"Format {suffix or 'tanpa ekstensi'} tidak didukung. Gunakan MP4, MOV, M4V, MKV, atau WEBM.")
+        raise UploadRejected(f"Format {suffix or 'without extension'} is not supported. Use MP4, MOV, M4V, MKV, or WEBM.")
     if not 1 <= len(skus) <= 5:
-        raise UploadRejected("Pilih 1 sampai 5 produk.")
+        raise UploadRejected("Choose 1 to 5 products.")
 
     part = incoming_dir() / f".upload-{uuid.uuid4().hex}.part"
     digest = hashlib.md5(usedforsecurity=False)
@@ -53,11 +53,11 @@ def store_upload(stream: BinaryIO, file_name: str, skus: list[str], *, has_narra
             while chunk := stream.read(CHUNK):
                 size += len(chunk)
                 if size > MAX_UPLOAD_BYTES:
-                    raise UploadRejected("Video lebih dari 4 GB.")
+                    raise UploadRejected("The video is larger than 4 GB.")
                 digest.update(chunk)
                 out.write(chunk)
         if size == 0:
-            raise UploadRejected("File kosong.")
+            raise UploadRejected("The file is empty.")
         checksum = digest.hexdigest()
         dest: Path | None = None
         try:

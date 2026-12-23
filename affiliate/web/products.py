@@ -39,19 +39,19 @@ def _clean(sku: str, name: str, price: str, product_url: str) -> tuple[dict, dic
     errors: dict[str, str] = {}
     data = {"sku": normalize_sku(sku), "name": name.strip(), "price": None, "product_url": None}
     if data["sku"] is None:
-        errors["sku"] = "SKU hanya huruf, angka, - dan _, maksimal 64 karakter."
+        errors["sku"] = "SKU may only use letters, numbers, - and _, up to 64 characters."
     if not data["name"]:
-        errors["name"] = "Nama produk wajib diisi."
+        errors["name"] = "Product name is required."
     elif len(data["name"]) > 200:
-        errors["name"] = "Nama produk maksimal 200 karakter."
+        errors["name"] = "Product name can be up to 200 characters."
     try:
         data["price"] = parse_price(price, 0)
     except ValueError:
-        errors["price"] = "Harga berupa angka rupiah, misalnya 177000 atau Rp177.000."
+        errors["price"] = "Price must be a rupiah amount, for example 177000 or Rp177.000."
     try:
         data["product_url"] = parse_url(product_url, 0)
     except ValueError:
-        errors["product_url"] = "Link harus diawali https://."
+        errors["product_url"] = "The link must start with https://."
     return data, errors
 
 
@@ -107,7 +107,7 @@ def create_product(request: Request, sku: str = Form(""), name: str = Form(""),
     data, errors = _clean(sku, name, price, product_url)
     with get_session() as s:
         if not errors and s.get(Product, data["sku"]) is not None:
-            errors["sku"] = "SKU ini sudah ada."
+            errors["sku"] = "This SKU already exists."
         if errors:
             return _form(request, {"sku": sku, "name": name, "price": price, "product_url": product_url},
                          errors, is_new=True, status_code=422)
@@ -135,10 +135,10 @@ async def import_products(request: Request, file: UploadFile):
         path.write_bytes(content)
         try:
             if len(content) > MAX_CSV_BYTES:
-                raise ValueError("file lebih dari 2 MB")
+                raise ValueError("file is larger than 2 MB")
             sync_products(path)
         except (ValueError, UnicodeDecodeError) as exc:
-            return _list_page(request, status_code=422, import_error=f"CSV tidak diimpor: {exc}")
+            return _list_page(request, status_code=422, import_error=f"CSV not imported: {exc}")
     return back("/products", "products_imported")
 
 

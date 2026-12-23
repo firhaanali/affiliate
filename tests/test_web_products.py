@@ -28,8 +28,8 @@ def test_create_list_and_edit_product(web):
 def test_invalid_product_shows_errors_and_keeps_input(web):
     response = web.post("/products/new", data=_form(sku="bad sku!", price="murah", product_url="javascript:alert(1)"))
     assert response.status_code == 422
-    assert "SKU hanya huruf" in response.text and "Harga berupa angka" in response.text
-    assert "Link harus diawali" in response.text and 'value="murah"' in response.text
+    assert "SKU may only use letters" in response.text and "Price must be a rupiah amount" in response.text
+    assert "The link must start with" in response.text and 'value="murah"' in response.text
     with get_session() as s:
         assert s.query(Product).count() == 0
 
@@ -37,7 +37,7 @@ def test_invalid_product_shows_errors_and_keeps_input(web):
 def test_duplicate_sku_is_rejected(web):
     web.post("/products/new", data=_form())
     response = web.post("/products/new", data=_form(name="Lain"))
-    assert response.status_code == 422 and "SKU ini sudah ada" in response.text
+    assert response.status_code == 422 and "This SKU already exists" in response.text
 
 
 def test_product_used_by_a_video_cannot_be_deleted(web):
@@ -65,7 +65,7 @@ def test_import_and_export_csv(web):
 def test_bad_csv_is_reported_and_nothing_changes(web):
     bad = "sku,name,price,product_url\nNIKI-1,Niki Dress,177000,ftp://nope\n"
     response = web.post("/products/import", files={"file": ("p.csv", bad, "text/csv")})
-    assert response.status_code == 422 and "CSV tidak diimpor" in response.text
+    assert response.status_code == 422 and "CSV not imported" in response.text
     with get_session() as s:
         assert s.query(Product).count() == 0
 
@@ -78,7 +78,7 @@ def test_unknown_product_is_404(web):
 def test_sku_with_dot_or_slash_is_rejected_not_truncated(web):
     for sku in ("SHOE.01", "A/B-1"):
         response = web.post("/products/new", data=_form(sku=sku))
-        assert response.status_code == 422 and "SKU hanya huruf" in response.text
+        assert response.status_code == 422 and "SKU may only use letters" in response.text
     with get_session() as s:
         assert s.query(Product).count() == 0
 
@@ -121,7 +121,7 @@ def test_sync_button_reports_off_ok_and_failure(web, monkeypatch):
 def test_home_recommends_products_and_upload_preselects(web):
     _synced()
     html = web.get("/").text
-    assert "Video yang dibuat hari ini" in html and "/upload?sku=CELLIE" in html and "Terjual 12 dalam 90 hari" in html
+    assert "Videos to make today" in html and "/upload?sku=CELLIE" in html and "12 sold in 90 days" in html
     assert '<option value="CELLIE" selected' in web.get("/upload?sku=CELLIE").text
 
 
@@ -131,11 +131,11 @@ def test_upload_lists_suggestions_first_and_sold_out_products_last(web):
         s.add(Product(sku="AORA", name="AORA Oneset", catalog_slug="aora", stock=0))
         s.add(Product(sku="BELLA", name="bella dress", price=None))
     html = web.get("/upload").text
-    assert "Saran hari ini" in html and 'data-pick="CELLIE"' in html
+    assert "Today's picks" in html and 'data-pick="CELLIE"' in html
     names = re.findall(r'class="product-option" data-name="([^"]+)"', html)
     assert re.findall(r'role="option" aria-selected="false" data-value="([^"]+)"', html) == ["BELLA", "CELLIE", "AORA"]
     assert names == ["bella dress bella", "cellie pants linen cellie", "aora oneset aora"]
-    assert "AORA Oneset · AORA (stok habis)" in html and 'data-max="4"' in html
+    assert "AORA Oneset · AORA (sold out)" in html and 'data-max="4"' in html
 
 
 def test_product_page_lists_its_videos_and_why_it_is_suggested(web):
@@ -147,10 +147,10 @@ def test_product_page_lists_its_videos_and_why_it_is_suggested(web):
                     file_name="other.mp4", status=VideoStatus.completed))
     html = web.get("/products/CELLIE").text
     assert "#1 niki-cellie.mp4" in html and "other.mp4" not in html
-    assert "Disarankan hari ini" not in html
+    assert "Suggested today" not in html
 
 
 def test_unvideoed_product_page_shows_suggestion_reasons(web):
     _synced()
     html = web.get("/products/CELLIE").text
-    assert "Disarankan hari ini" in html and "Belum ada video untuk produk ini" in html
+    assert "Suggested today" in html and "No videos for this product yet" in html

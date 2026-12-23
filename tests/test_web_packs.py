@@ -36,7 +36,7 @@ def ready(web, web_env, monkeypatch):
 
 def test_pack_page_before_export_waits(web, ready):
     html = web.get("/videos/4/packs").text
-    assert "Sedang disiapkan" in html and "data-refresh" in html and "Unduh video" not in html
+    assert "Preparing" in html and "data-refresh" in html and "Download video" not in html
 
 
 def test_pack_page_after_export(web, ready):
@@ -47,10 +47,10 @@ def test_pack_page_after_export(web, ready):
     tiktok = html[html.index('id="tiktok"'):html.index('id="youtube"')]
     caption = tiktok[tiktok.index("<textarea"):tiktok.index("</textarea>")]
     assert "https://s.example/niki" not in caption
-    assert "Produk di keranjang kuning" in tiktok and 'value="https://s.example/niki"' in tiktok
+    assert "Products in the yellow cart" in tiktok and 'value="https://s.example/niki"' in tiktok
     youtube = html[html.index('id="youtube"'):]
     assert "https://s.example/niki" in youtube[youtube.index("<textarea"):youtube.index("</textarea>")]
-    assert "Unduh video" in html and "Tandai sudah diunggah" in html
+    assert "Download video" in html and "Mark as uploaded" in html
 
 
 def test_pack_files_download_with_readable_names(web, ready):
@@ -71,7 +71,7 @@ def test_mark_uploaded_and_finish(web, ready):
     assert response.headers["location"] == "/videos/4/packs?m=marked_uploaded"
     assert web.post("/videos/4/packs/tiktok/uploaded", data={"version": 1}).headers["location"].endswith("already_uploaded")
     html = web.get("/videos/4/packs").text
-    assert html.count("Sudah diunggah") == 1
+    assert html.count('s-completed">Uploaded') == 1
     with get_session() as s:
         assert packs_mod.waiting_for_upload(s) == {4}
     web.post("/videos/4/packs/youtube/uploaded", data={"version": 1})
@@ -91,13 +91,13 @@ def test_ready_group_follows_upload_marks(web, ready):
     with get_session() as s:
         assert s.get(Video, 4).status == VideoStatus.completed
     home = web.get("/").text
-    assert "1 Siap unggah" in _text(home)
-    assert "0 Selesai" in _text(home)
+    assert "1 Ready to upload" in _text(home)
+    assert "0 Done" in _text(home)
     assert "#4 niki.mp4" in _text(web.get("/videos?group=ready").text)
     assert "#4 niki.mp4" not in _text(web.get("/videos?group=done").text)
     for platform in ("tiktok", "youtube"):
         web.post(f"/videos/4/packs/{platform}/uploaded", data={"version": 1})
     home = web.get("/").text
-    assert "0 Siap unggah" in _text(home)
-    assert "1 Selesai" in _text(home)
+    assert "0 Ready to upload" in _text(home)
+    assert "1 Done" in _text(home)
     assert "#4 niki.mp4" in _text(web.get("/videos?group=done").text)

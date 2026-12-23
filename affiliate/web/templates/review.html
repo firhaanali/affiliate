@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Review #{{ video.id }}{% endblock %}
 {% block content %}
-<a class="back" href="/videos/{{ video.id }}">Kembali ke video #{{ video.id }}</a>
+<a class="back" href="/videos/{{ video.id }}">Back to video #{{ video.id }}</a>
 <h1>Review {{ video.file_name }}</h1>
-<p class="lead">Rencana edit versi {{ video.version }}.{% if hooks %} Hook di layar: “{{ hooks | join("”, “") }}”.{% endif %}</p>
+<p class="lead">Edit plan version {{ video.version }}.{% if hooks %} On-screen hook: “{{ hooks | join("”, “") }}”.{% endif %}</p>
 
 <div class="reels">
   {% for item in items %}
   <section class="reel">
     <div class="reel-head">
       <h2>{{ item.label }}</h2>
-      <small>{{ ("%.1f"|format(item.duration_s)).replace(".", ",") ~ " dtk" if item.duration_s else "-" }}</small>
+      <small>{{ "%.1f s"|format(item.duration_s) if item.duration_s else "-" }}</small>
     </div>
     <video controls preload="metadata" playsinline src="/renders/{{ item.render_id }}/video"
       {% if item.has_cover %}poster="/renders/{{ item.render_id }}/cover"{% endif %}></video>
@@ -20,7 +20,7 @@
     <p class="caption"><strong class="caption-hook">{{ first }}</strong>{% if rest %}
 {{ rest }}{% endif %}</p>
     {% if item.plan.hashtags %}<p class="muted">{{ item.plan.hashtags | join(" ") }}</p>{% endif %}
-    {% if item.plan.sound_hint %}<small class="muted">Saran lagu: {{ item.plan.sound_hint }}</small>{% endif %}
+    {% if item.plan.sound_hint %}<small class="muted">Sound idea: {{ item.plan.sound_hint }}</small>{% endif %}
   </section>
   {% endfor %}
 </div>
@@ -28,13 +28,13 @@
 <form method="post" action="/videos/{{ video.id }}/review" class="panel decision">
   <input type="hidden" name="plan_version" value="{{ video.version }}">
   <div class="field">
-    <label for="note">Catatan kalau ditolak (opsional)</label>
-    <textarea id="note" name="note" rows="3" maxlength="1000" placeholder="Misalnya: hook kurang kuat, potong bagian unboxing yang terlalu lama"></textarea>
-    <small class="muted">Catatan dikirim ke AI untuk membuat rencana edit baru</small>
+    <label for="note">Note if you reject (optional)</label>
+    <textarea id="note" name="note" rows="3" maxlength="1000" placeholder="For example: weak hook, cut the long unboxing part"></textarea>
+    <small class="muted">The note goes to the AI to make a new edit plan</small>
   </div>
   <div class="decision-actions">
-    <button class="primary" name="action" value="approve">Setujui semua platform</button>
-    <button name="action" value="reject" class="danger">Tolak dan buat ulang</button>
+    <button class="primary" name="action" value="approve">Approve all platforms</button>
+    <button name="action" value="reject" class="danger">Reject and redo</button>
   </div>
 </form>
 {% endblock %}

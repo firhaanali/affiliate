@@ -18,11 +18,11 @@ class FakeProvider:
 
 def test_notes_are_trimmed_to_known_keys(monkeypatch, tmp_path):
     monkeypatch.setattr(visual, "sample_frames", lambda path, duration_s: [b"a", b"b"])
-    provider = FakeProvider('{"ringkasan": " Model berputar ", "produk": "' + "x" * 900 + '", "lain": "abaikan"}')
+    provider = FakeProvider('{"ringkasan": " Model berputar ", "produk": "' + "x" * 900 + '", "kesan": ["anggun", "rapi"], "lain": "abaikan"}')
     notes = visual.describe_video(tmp_path / "v.mp4", 10.0, "Refi One Set", provider=provider)
     assert notes["ringkasan"] == "Model berputar"
     assert len(notes["produk"]) == visual.LIMITS["produk"]
-    assert set(notes) == set(visual.LIMITS) and notes["latar"] == ""
+    assert set(notes) == set(visual.LIMITS) and notes["latar"] == "" and notes["kesan"] == "anggun, rapi"
     assert provider.calls[0][1].endswith("Refi One Set") and provider.calls[0][2] == [b"a", b"b"]
 
 

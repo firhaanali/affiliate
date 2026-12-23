@@ -217,6 +217,10 @@ def test_individual_qc_failures(tmp_path):
         sub_png=None,
     )
     assert any("integrated loudness" in p for p in probs_loud)
+    assert not any("integrated loudness" in p for p in check_render(
+        bad_loudness, spec=spec, brand=brand, expected_len_s=3.0, has_speech=False, sub_png=None,
+        check_loudness=False,
+    ))
 
     good_vid = tmp_path / "for_sub_check.mp4"
     make_test_video(good_vid, duration=3.0, target_lufs=-14.0)

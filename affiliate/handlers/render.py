@@ -60,7 +60,8 @@ def render(video_id: int) -> VideoStatus | None:
         plan = Plan.model_validate(row.plan_json)
         version = row.version
         file_name, srt = video.file_name, transcript.srt
-        has_narration, words_json = video.has_narration, transcript.words_json
+        has_narration, words_json = video.has_narration and not video.pre_edited, transcript.words_json
+        pre_edited, keep_audio = video.pre_edited, not video.mute_audio
         product_name, price = product.name, None if product.price is None else float(product.price)
         lut = _asset_path(session, AssetType.lut, brand.lut.name)
         bgm = _asset_path(session, AssetType.music, plan.audio.bgm_mood)
@@ -90,7 +91,7 @@ def render(video_id: int) -> VideoStatus | None:
             max_s=spec.max_duration_s, min_s=spec.min_duration_s,
         )
         out = Path(settings.media_dir) / "renders" / str(video_id) / f"v{version}" / f"{name}.mp4"
-        chain = build_overlay_chain(
+        chain = None if pre_edited else build_overlay_chain(
             platform=platform, segments=segments, srt=srt, highlight=plan.subtitles.highlight,
             hook=overlays["hook"], lower_third=overlays["lower_third"], cta=overlays["cta"],
             product_name=product_name, price=price, spec=spec, brand=brand,
@@ -101,9 +102,10 @@ def render(video_id: int) -> VideoStatus | None:
         render_graph(
             src=src, out=out, segments=segments, spec=spec, look=plan.look, audio=plan.audio,
             brand=brand, lut=lut, bgm=None if platform in manual_platforms() else bgm, overlays=chain,
+            grade=not pre_edited, keep_audio=keep_audio,
         )
         make_cover(
-            src=src, segments=segments, spec=spec, brand=brand, hook_text=overlays["hook"].text,
+            src=src, segments=segments, spec=spec, brand=brand, hook_text="" if pre_edited else overlays["hook"].text,
             font_path=_resolve(brand.font), out=cover_path(out),
         )
         with get_session() as session:

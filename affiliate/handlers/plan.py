@@ -35,6 +35,11 @@ def _available_moods(session) -> list[str]:
     return sorted(tags)
 
 
+def _plan_context(session, video: Video, transcript: Transcript) -> dict:
+    details = [p.full_name for p in video_products(session, video) if p.full_name and p.full_name != p.name]
+    return {"visual": transcript.visual_json, "product_details": details, "pre_edited": video.pre_edited}
+
+
 @register_step("plan", requires=VideoStatus.analyzed, produces=VideoStatus.planned)
 def plan(video_id: int) -> VideoStatus | None:
     with get_session() as session:
@@ -54,6 +59,7 @@ def plan(video_id: int) -> VideoStatus | None:
         srt, duration_s = transcript.srt, transcript.words_json["duration_s"]
         has_narration = video.has_narration
         moods = _available_moods(session)
+        context = _plan_context(session, video, transcript)
 
     edit_plan, responses = generate_edit_plan(
         transcript=srt,
@@ -62,6 +68,7 @@ def plan(video_id: int) -> VideoStatus | None:
         platforms=PLATFORMS,
         moods=moods,
         has_narration=has_narration,
+        **context,
     )
 
     with get_session() as session:
@@ -115,6 +122,7 @@ def replan(video_id: int) -> VideoStatus | None:
         srt, duration_s = transcript.srt, transcript.words_json["duration_s"]
         has_narration = video.has_narration
         moods = _available_moods(session)
+        context = _plan_context(session, video, transcript)
 
     edit_plan, responses = generate_edit_plan(
         transcript=srt,
@@ -124,6 +132,7 @@ def replan(video_id: int) -> VideoStatus | None:
         reviewer_note=note or DEFAULT_REPLAN_NOTE,
         moods=moods,
         has_narration=has_narration,
+        **context,
     )
 
     with get_session() as session:

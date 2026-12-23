@@ -27,6 +27,8 @@ def build_filter_graph(
     lut_path: str,
     has_bgm: bool,
     overlays: str | None = None,
+    grade: bool = True,
+    keep_audio: bool = True,
 ) -> str:
     length = sum(end - start for start, end in segments)
     k = len(segments)
@@ -44,12 +46,16 @@ def build_filter_graph(
         )
     parts.append("".join(f"[v{i}][a{i}]" for i in range(k)) + f"concat=n={k}:v=1:a=1[vcat][acat]")
 
-    video = (
-        ";".join(parts) + ";"
-        f"[vcat]{crop_filter(spec)},split[base][graded];"
-        f"[graded]lut3d=file='{lut_path}'[lut];"
-        f"[base][lut]blend=all_expr='A*(1-{look.intensity})+B*{look.intensity}',format=yuv420p[{'vbase' if overlays else 'v'}]"
-    )
+    graded_out = "vbase" if overlays else "v"
+    if grade:
+        video = (
+            ";".join(parts) + ";"
+            f"[vcat]{crop_filter(spec)},split[base][graded];"
+            f"[graded]lut3d=file='{lut_path}'[lut];"
+            f"[base][lut]blend=all_expr='A*(1-{look.intensity})+B*{look.intensity}',format=yuv420p[{graded_out}]"
+        )
+    else:
+        video = ";".join(parts) + f";[vcat]{crop_filter(spec)},format=yuv420p[{graded_out}]"
     if overlays:
         video += f";{overlays}"
 
@@ -57,7 +63,9 @@ def build_filter_graph(
     loudnorm = (
         f"loudnorm=I={brand.loudness_lufs}:TP={TRUE_PEAK_DB}:LRA={LOUDNESS_RANGE}"
     )
-    if not has_bgm:
+    if not keep_audio:
+        audio_chain = f"[acat]anullsink;anullsrc=r=48000:cl=stereo,atrim=duration={length}[a]"
+    elif not has_bgm:
         audio_chain = f"{speech},{loudnorm}[a]"
     else:
         bgm = (
@@ -108,14 +116,17 @@ def render(
     lut: Path,
     bgm: Path | None = None,
     overlays: str | None = None,
+    grade: bool = True,
+    keep_audio: bool = True,
 ) -> Path:
     graph = build_filter_graph(
         segments=segments, spec=spec, look=look, audio=audio, brand=brand,
-        lut_path=str(lut), has_bgm=bgm is not None, overlays=overlays,
+        lut_path=str(lut), has_bgm=bgm is not None and keep_audio, overlays=overlays,
+        grade=grade, keep_audio=keep_audio,
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        build_command(src=src, out=out, graph=graph, bgm=bgm),
+        build_command(src=src, out=out, graph=graph, bgm=bgm if keep_audio else None),
         check=True, capture_output=True, text=True,
     )
     return out

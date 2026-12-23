@@ -96,6 +96,7 @@ def run_dryrun_pipeline(
     orig_plangen_get_provider = plan_gen.get_provider
 
     orig_analyze_transcribe = analyze.transcribe
+    orig_describe_video = analyze.describe_video
     orig_pkg_transcribe = affiliate.analysis.transcribe.transcribe
 
     orig_send_video = telegram.send_video
@@ -296,18 +297,15 @@ def run_dryrun_pipeline(
                 language="id",
                 srt="1\n00:00:00,500 --> 00:00:01,500\nGamis terbaru adem\n",
                 words=[
-                    {
-                        "word": "gamis",
-                        "start": 0.5,
-                        "end": 1.5,
-                        "probability": 0.95,
-                    }
+                    {"word": w, "start": 0.5 + i * 0.3, "end": 0.75 + i * 0.3}
+                    for i, w in enumerate("gamis terbaru ini adem dipakai seharian kak".split())
                 ],
                 duration_s=dur,
             )
 
         analyze.transcribe = mock_transcribe
         affiliate.analysis.transcribe.transcribe = mock_transcribe
+        analyze.describe_video = lambda path, duration_s, product_names: {"ringkasan": "Model memakai gamis"}
 
         telegram.send_video = lambda *a, **k: None
         telegram.send_message = lambda *a, **k: None
@@ -485,6 +483,7 @@ def run_dryrun_pipeline(
         plan_gen.get_provider = orig_plangen_get_provider
 
         analyze.transcribe = orig_analyze_transcribe
+        analyze.describe_video = orig_describe_video
         affiliate.analysis.transcribe.transcribe = orig_pkg_transcribe
 
         telegram.send_video = orig_send_video

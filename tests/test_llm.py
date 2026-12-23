@@ -201,3 +201,17 @@ def test_client_is_lazy_and_sdk_retries_are_disabled(monkeypatch):
     assert not calls
     provider.complete("system", "user")
     assert calls == [{"api_key": "dummy", "max_retries": 0}]
+
+
+def test_images_are_sent_before_the_text(monkeypatch):
+    from affiliate.llm import anthropic_provider, openrouter_provider
+
+    assert openrouter_provider._content("hi", None) == "hi"
+    assert openrouter_provider._content("hi", [b"\xff\xd8"]) == [
+        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,/9g="}},
+        {"type": "text", "text": "hi"},
+    ]
+    assert anthropic_provider._content("hi", [b"\xff\xd8"]) == [
+        {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "/9g="}},
+        {"type": "text", "text": "hi"},
+    ]

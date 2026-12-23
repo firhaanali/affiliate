@@ -44,6 +44,15 @@ def test_upload_stores_video_and_starts_pipeline(web, web_env, queued):
     assert queued == [(1, VideoStatus.discovered)]
 
 
+def test_upload_keeps_edited_and_muted_choices(web, queued):
+    _upload(web, pre_edited="1", mute_audio="1")
+    with get_session() as s:
+        video = s.get(Video, 1)
+        assert video.pre_edited and video.mute_audio
+    page = web.get("/videos/1").text
+    assert "Sudah diedit" in page and "Suara dihapus" in page
+
+
 def test_same_video_twice_points_to_the_first_one(web, web_env, queued):
     _upload(web)
     response = _upload(web, name="copy.mp4")

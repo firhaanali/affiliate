@@ -5,7 +5,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 
 from config.logging_config import get_logger
-from db.models import JobEvent, Product, Video, VideoStatus
+from db.models import JobEvent, Product, Transcript, Video, VideoStatus
 from db.session import get_session
 from affiliate.engine import dispatch_next, retry_failed, retry_target
 from affiliate.ingest.local import MAX_UPLOAD_BYTES, UploadRejected, store_upload
@@ -53,14 +53,16 @@ def upload_form(request: Request):
 
 @router.post("/upload")
 def upload(request: Request, file: UploadFile, main_sku: str = Form(""),
-           extra_skus: list[str] = Form(default_factory=list), narration: str = Form("")):
+           extra_skus: list[str] = Form(default_factory=list), narration: str = Form(""),
+           pre_edited: str = Form(""), mute_audio: str = Form("")):
     skus = list(dict.fromkeys([main_sku, *extra_skus]))
     with get_session() as s:
         known = {p.sku for p in _products(s)}
     if not main_sku or not set(skus) <= known:
         return _upload_page(request, "Pilih produk utama dari daftar.", 422)
     try:
-        stored = store_upload(file.file, file.filename or "", skus, has_narration=bool(narration))
+        stored = store_upload(file.file, file.filename or "", skus, has_narration=bool(narration),
+                              pre_edited=bool(pre_edited), mute_audio=bool(mute_audio))
     except UploadRejected as exc:
         return _upload_page(request, str(exc), 422)
     if stored.duplicate:
@@ -114,8 +116,16 @@ def video_detail(request: Request, video_id: int):
         products = [(sku, names.get(sku)) for sku in video_skus(video)]
         can_retry = retry_target(s, video_id) is not None
         has_cover = bool(cover_files(s, [video_id]))
+        transcript = s.get(Transcript, video_id)
+        visual = (transcript.visual_json if transcript else None) or {}
+        modes = [label for on, label in (
+            (video.has_narration, "Ada narasi: subtitle dan pemotongan jeda"),
+            (not video.has_narration, "Tanpa narasi: subtitle dilewati"),
+            (video.pre_edited, "Sudah diedit: teks, musik, dan warna dibiarkan"),
+            (video.mute_audio, "Suara dihapus: pasang lagu di aplikasi"),
+        ) if on]
     return page(request, "video.html", video=detail, products=products, can_retry=can_retry, has_cover=has_cover,
-                busy=detail["status"] in WORKING)
+                busy=detail["status"] in WORKING, modes=modes, visual=visual)
 
 
 @router.post("/videos/{video_id}/retry")

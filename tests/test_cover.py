@@ -38,3 +38,18 @@ def test_cover_is_portrait_with_hook_text_and_cleans_up(tmp_path):
         top = im.convert("RGB").crop((0, int(SPEC.height * 0.15), SPEC.width, int(SPEC.height * 0.3)))
         assert sum(1 for p in top.getdata() if min(p) > 240) > 500
     assert sorted(p.name for p in tmp_path.iterdir()) == ["src.mp4", "tiktok_cover.jpg"]
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg missing")
+def test_cover_without_hook_is_the_plain_frame(tmp_path):
+    src = tmp_path / "src.mp4"
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:size=1080x1920:rate=30:duration=3",
+         str(src)],
+        check=True,
+    )
+    out = make_cover(src=src, segments=[(0.0, 3.0)], spec=SPEC, brand=load_brand(), hook_text="",
+                     font_path=find_system_font(), out=tmp_path / "tiktok_cover.jpg")
+    with Image.open(out) as im:
+        assert max(max(p) for p in im.convert("RGB").getdata()) < 40
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["src.mp4", "tiktok_cover.jpg"]

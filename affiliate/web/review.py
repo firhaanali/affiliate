@@ -69,7 +69,9 @@ def review(request: Request, video_id: int):
         if video.status != VideoStatus.awaiting_approval or plan is None:
             return back(f"/videos/{video_id}", "not_awaiting")
         sections = (plan.plan_json or {}).get("platforms") or {}
-        hooks = [o.get("text") for o in (plan.plan_json or {}).get("overlays") or [] if o.get("type") == "hook"]
+        hooks = [] if video.pre_edited else [
+            o.get("text") for o in (plan.plan_json or {}).get("overlays") or [] if o.get("type") == "hook"
+        ]
         items = [{"render_id": r.id, "platform": r.platform.value, "label": PLATFORM_LABELS[r.platform.value],
                   "duration_s": r.duration_s, "plan": sections.get(r.platform.value) or {},
                   "has_cover": cover_path(Path(r.file_path)).is_file()}

@@ -11,6 +11,7 @@ import db.session
 from db.models import Base, SourceType, Transcript, Video, VideoStatus
 from affiliate import engine
 from affiliate.analysis.transcribe import (
+    has_speech,
     TranscriptResult,
     format_srt_time,
     transcribe,
@@ -50,8 +51,24 @@ class FakeWhisperModel:
         return iter(self._segments), self._info
 
 
+VISUAL = {"ringkasan": "Model memakai set magenta", "produk": "", "aksi": "", "latar": "",
+          "teks_di_layar": "", "kesan": ""}
+
+
 @pytest.fixture()
-def db_session(monkeypatch):
+def visual_calls(monkeypatch):
+    calls = []
+
+    def fake(path, duration_s, product_names):
+        calls.append(path)
+        return VISUAL
+
+    monkeypatch.setattr("affiliate.handlers.analyze.describe_video", fake)
+    return calls
+
+
+@pytest.fixture()
+def db_session(monkeypatch, visual_calls):
     eng = create_engine(
         "sqlite://",
         poolclass=StaticPool,
@@ -131,7 +148,7 @@ def test_empty_speech(monkeypatch):
     assert result.language == "id"
 
 
-def test_handler_stores_and_replaces_transcript(db_session, tmp_path, monkeypatch):
+def test_handler_stores_and_replaces_transcript(db_session, visual_calls, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "media_dir", str(tmp_path))
 
     incoming_dir = tmp_path / "incoming"
@@ -191,6 +208,23 @@ def test_handler_stores_and_replaces_transcript(db_session, tmp_path, monkeypatc
         assert t.srt == "1\n00:00:00,000 --> 00:00:02,000\nVersi 2\n\n"
         assert t.words_json["duration_s"] == 15.5
         assert len(t.words_json["words"]) == 2
+        assert t.visual_json == VISUAL
+        assert s.get(Video, 1).has_narration is False
+    assert len(visual_calls) == 1
+
+
+def _words(text: str, step: float = 0.4) -> list[dict]:
+    return [{"word": w, "start": i * step, "end": i * step + step * 0.9} for i, w in enumerate(text.split())]
+
+
+def test_has_speech_ignores_whisper_outro_hallucination():
+    assert not has_speech(TranscriptResult("id", "", _words("Terima kasih kerana menonton!"), 12.7))
+    assert not has_speech(TranscriptResult("id", "", [], 10.0))
+
+
+def test_has_speech_accepts_real_narration():
+    text = "Halo kak ini setelan linen adem banget dipakai seharian bahannya jatuh"
+    assert has_speech(TranscriptResult("id", "", _words(text), 20.0))
 
 
 def test_missing_file_raises_file_not_found(db_session, tmp_path, monkeypatch):

@@ -78,3 +78,26 @@ def test_overlay_chain_is_appended():
     )
     assert "format=yuv420p[vbase];[vbase]drawbox" in g
     assert "[v]" in g
+
+
+def test_edited_video_skips_grading_and_can_drop_its_sound():
+    g = build_filter_graph(
+        segments=[(0.0, 4.0)], spec=SPEC, look=LOOK, audio=Audio(bgm_mood="calm", duck_under_speech=True),
+        brand=BRAND, lut_path="x.cube", has_bgm=False, grade=False, keep_audio=False,
+    )
+    assert "lut3d" not in g and "loudnorm" not in g
+    assert "[acat]anullsink" in g and "anullsrc" in g and "atrim=duration=4.0[a]" in g
+
+
+def test_muted_render_has_a_silent_track(tmp_path, media):
+    src, bgm, lut = media
+    out = render(
+        src=src, out=tmp_path / "out.mp4", segments=[(0.0, 3.0)], spec=SPEC, look=LOOK,
+        audio=Audio(bgm_mood="calm", duck_under_speech=True), brand=BRAND, lut=lut, bgm=bgm,
+        grade=False, keep_audio=False,
+    )
+    stats = subprocess.run(
+        ["ffmpeg", "-i", str(out), "-af", "volumedetect", "-f", "null", "-"],
+        capture_output=True, text=True, check=True,
+    ).stderr
+    assert "max_volume: -91" in stats

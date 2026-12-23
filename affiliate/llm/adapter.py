@@ -16,7 +16,7 @@ class LLMResponse:
 
 
 class LLMProvider(Protocol):
-    def complete(self, system: str, user: str) -> LLMResponse: ...
+    def complete(self, system: str, user: str, images: list[bytes] | None = None) -> LLMResponse: ...
 
 
 def get_provider() -> LLMProvider:

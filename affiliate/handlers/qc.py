@@ -35,7 +35,8 @@ def qc(video_id: int) -> VideoStatus | None:
         plan_version = plan_row.version
         plan_json = plan_row.plan_json
         video = session.get(Video, video_id)
-        has_narration = video.has_narration if video is not None else True
+        has_narration = video is None or (video.has_narration and not video.pre_edited)
+        keep_audio = video is None or not video.mute_audio
         srt = transcript.srt if has_narration else ""
 
         renders_to_check = session.scalars(
@@ -80,12 +81,15 @@ def qc(video_id: int) -> VideoStatus | None:
                 expected_len_s=expected_len_s,
                 has_speech=has_speech,
                 sub_png=sub_png,
+                check_loudness=keep_audio,
             )
 
-            try:
-                loudness: float | None = integrated_loudness(render_path)
-            except Exception:
-                loudness = None
+            loudness: float | None = None
+            if keep_audio:
+                try:
+                    loudness = integrated_loudness(render_path)
+                except Exception:
+                    loudness = None
 
             r.qc_status = QcStatus.passed if not problems else QcStatus.failed
             r.qc_report = {"problems": problems, "loudness_lufs": loudness}

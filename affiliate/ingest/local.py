@@ -36,7 +36,8 @@ def incoming_dir() -> Path:
     return folder
 
 
-def store_upload(stream: BinaryIO, file_name: str, skus: list[str], *, has_narration: bool = True) -> Stored:
+def store_upload(stream: BinaryIO, file_name: str, skus: list[str], *, has_narration: bool = True,
+                 pre_edited: bool = False, mute_audio: bool = False) -> Stored:
     name = Path(file_name or "").name[:300]
     suffix = Path(name).suffix.lower()
     if suffix not in VIDEO_SUFFIXES:
@@ -67,6 +68,7 @@ def store_upload(stream: BinaryIO, file_name: str, skus: list[str], *, has_narra
                 video = Video(
                     drive_file_id=f"{LOCAL_PREFIX}{checksum}", checksum=checksum, source_type=SourceType.final,
                     sku=skus[0], extra_skus=skus[1:], file_name=name, has_narration=has_narration,
+                    pre_edited=pre_edited, mute_audio=mute_audio,
                     status=VideoStatus.discovered,
                 )
                 session.add(video)

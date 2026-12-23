@@ -28,6 +28,20 @@
       </ul>
     </section>
 
+    <section>
+      <h2>Cara proses</h2>
+      <ul class="plain">{% for m in modes %}<li>{{ m }}</li>{% endfor %}</ul>
+    </section>
+
+    {% if visual.ringkasan %}
+    <section>
+      <h2>Yang terlihat di video</h2>
+      <p>{{ visual.ringkasan }}</p>
+      {% if visual.produk %}<p class="muted mt-8">{{ visual.produk }}</p>{% endif %}
+      {% if visual.teks_di_layar %}<p class="meta mt-8">Teks di layar: {{ visual.teks_di_layar }}</p>{% endif %}
+    </section>
+    {% endif %}
+
     {% if video.renders %}
     <section>
       <h2>Render</h2>

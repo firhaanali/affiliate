@@ -100,6 +100,23 @@ def test_music_only_video_skips_subtitles_bgm_and_trim(env, monkeypatch):
     assert seen == {"srt": "", "with_logo": False, "segments": [(0.0, 20.0)], "bgm": None}
 
 
+def test_edited_video_keeps_its_own_look_and_can_drop_sound(env, monkeypatch):
+    with get_session() as s:
+        video = s.get(Video, 1)
+        video.pre_edited, video.mute_audio = True, True
+    seen = {}
+    real_graph = render_module.render_graph
+
+    def spy_graph(**kw):
+        seen.update(segments=kw["segments"], overlays=kw["overlays"], grade=kw["grade"], keep_audio=kw["keep_audio"])
+        return real_graph(**kw)
+
+    monkeypatch.setattr(render_module, "build_overlay_chain", lambda **kw: pytest.fail("overlays on edited video"))
+    monkeypatch.setattr(render_module, "render_graph", spy_graph)
+    render_module.render(1)
+    assert seen == {"segments": [(0.0, 20.0)], "overlays": None, "grade": False, "keep_audio": False}
+
+
 @pytest.mark.slow
 @pytest.mark.parametrize("auto_publish", [False, True])
 def test_manual_platforms_render_without_bgm(env, tmp_path, monkeypatch, auto_publish):

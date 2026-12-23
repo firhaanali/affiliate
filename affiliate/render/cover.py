@@ -42,6 +42,12 @@ def make_cover(
     if not frames:
         raise RuntimeError(f"no frame could be extracted from {src}")
     best = max(frames, key=_sharpness)
+    if not hook_text:
+        with Image.open(best) as base:
+            base.convert("RGB").save(out, format="JPEG", quality=90)
+        for path in frames:
+            path.unlink(missing_ok=True)
+        return out
 
     text_png = out.with_name(f"{out.stem}_hook.png")
     render_text_png(

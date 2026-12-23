@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     true,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -101,6 +102,8 @@ class Video(Base):
     extra_skus: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
     file_name: Mapped[str] = mapped_column(String(300))
     has_narration: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    pre_edited: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    mute_audio: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     status: Mapped[VideoStatus] = mapped_column(
         _enum(VideoStatus), default=VideoStatus.discovered, index=True
     )
@@ -115,6 +118,7 @@ class Transcript(Base):
     language: Mapped[str] = mapped_column(String(8))
     srt: Mapped[str] = mapped_column(Text)
     words_json: Mapped[list] = mapped_column(JSON)
+    visual_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class EditPlan(Base):

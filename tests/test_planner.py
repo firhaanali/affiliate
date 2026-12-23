@@ -56,7 +56,7 @@ def test_valid_plan_passes():
     "change",
     [
         lambda r: r["platforms"]["youtube"].update(trim=[0.0, 90.0]),
-        lambda r: r["platforms"]["instagram"].update(trim=[0.0, 10.0]),
+        lambda r: r["platforms"]["instagram"].update(trim=[0.0, 2.0]),
         lambda r: r["platforms"]["instagram"].update(hashtags=["#a"] * 8),
         lambda r: r["platforms"]["youtube"].update(hashtags=["#a"]),
         lambda r: r["platforms"]["youtube"].update(title="Gamis Rp189.000 aja"),
@@ -134,3 +134,23 @@ def test_prompt_without_narration_omits_transcript():
     without = build_user_prompt(transcript="lirik lagu", has_narration=False, **kwargs)
     assert "lirik lagu" in with_speech
     assert "lirik lagu" not in without and "tidak memiliki narasi" in without
+
+
+def test_prompt_carries_visual_notes_and_edited_video_rules():
+    from affiliate.planner.prompt import SYSTEM_PROMPT, build_user_prompt
+    from affiliate.specs import load_brand, load_platforms
+
+    kwargs = dict(
+        transcript="", duration_s=12.7, product_name="Refi One Set", platforms=[Platform.tiktok],
+        specs=load_platforms(), brand=load_brand(), has_narration=False,
+    )
+    plain = build_user_prompt(**kwargs)
+    text = build_user_prompt(
+        **kwargs, visual={"ringkasan": "Model berputar memakai set magenta", "latar": ""},
+        product_details=["Refi One Set Rok Plisket Premium"], pre_edited=True,
+    )
+    assert "Catatan visual" not in plain and "sudah diedit" not in plain
+    assert "- ringkasan: Model berputar memakai set magenta" in text and "latar" not in text
+    assert "Nama lengkap produk di toko: Refi One Set Rok Plisket Premium" in text
+    assert "sudah diedit pemilik" in text
+    assert "Baris pertama setiap caption" in SYSTEM_PROMPT and "Hashtag huruf kecil" in SYSTEM_PROMPT

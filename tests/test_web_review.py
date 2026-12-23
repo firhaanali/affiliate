@@ -17,7 +17,7 @@ def pending(web, web_env, monkeypatch):
                     file_name="niki.mp4", status=VideoStatus.awaiting_approval))
         s.flush()
         s.add(EditPlan(video_id=3, version=2, llm_provider="t", llm_model="t", plan_json={
-            "platforms": {"tiktok": {"caption": "Adem dipakai seharian", "hashtags": ["#ootd"], "sound_hint": "santai"},
+            "platforms": {"tiktok": {"caption": "Adem dipakai seharian\nCocok buat kerja", "hashtags": ["#ootd"], "sound_hint": "santai"},
                           "youtube": {"title": "Review Niki", "description": "Deskripsi", "hashtags": ["#shorts"]}},
             "overlays": [{"type": "hook", "text": "Dress 177 ribu?", "start": 0, "end": 2}]}))
         for i, platform in enumerate([Platform.youtube, Platform.tiktok], start=1):
@@ -35,6 +35,14 @@ def test_review_page_shows_each_platform_in_order(web, pending):
     assert "Adem dipakai seharian" in html and "Review Niki" in html and "Dress 177 ribu?" in html
     assert 'src="/renders/2/video"' in html and 'poster="/renders/2/cover"' in html
     assert 'poster="/renders/1/cover"' not in html
+
+
+def test_caption_hook_stands_out_and_edited_videos_have_no_screen_hook(web, pending):
+    html = web.get("/videos/3/review").text
+    assert '<strong class="caption-hook">Adem dipakai seharian</strong>' in html and "Cocok buat kerja" in html
+    with get_session() as s:
+        s.get(Video, 3).pre_edited = True
+    assert "Hook di layar" not in web.get("/videos/3/review").text
 
 
 def test_render_files_are_served(web, pending):

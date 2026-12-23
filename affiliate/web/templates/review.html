@@ -15,7 +15,10 @@
     <video controls preload="metadata" playsinline src="/renders/{{ item.render_id }}/video"
       {% if item.has_cover %}poster="/renders/{{ item.render_id }}/cover"{% endif %}></video>
     {% if item.plan.title %}<h3>{{ item.plan.title }}</h3>{% endif %}
-    <p class="caption">{{ item.plan.caption or item.plan.description }}</p>
+    {% set body = (item.plan.caption or item.plan.description or "").strip() %}
+    {% set first, _, rest = body.partition("\n") %}
+    <p class="caption"><strong class="caption-hook">{{ first }}</strong>{% if rest %}
+{{ rest }}{% endif %}</p>
     {% if item.plan.hashtags %}<p class="muted">{{ item.plan.hashtags | join(" ") }}</p>{% endif %}
     {% if item.plan.sound_hint %}<small class="muted">Saran lagu: {{ item.plan.sound_hint }}</small>{% endif %}
   </section>

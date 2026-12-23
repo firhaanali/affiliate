@@ -14,13 +14,17 @@ def generate_edit_plan(
     reviewer_note: str | None = None,
     moods: list[str] | None = None,
     has_narration: bool = True,
+    visual: dict | None = None,
+    product_details: list[str] | None = None,
+    pre_edited: bool = False,
     provider: LLMProvider | None = None,
 ) -> tuple[EditPlan, list[LLMResponse]]:
     specs, brand = load_platforms(), load_brand()
     user = build_user_prompt(
         transcript=transcript, duration_s=duration_s, product_name=product_name,
         platforms=platforms, specs=specs, brand=brand, reviewer_note=reviewer_note,
-        moods=moods, has_narration=has_narration,
+        moods=moods, has_narration=has_narration, visual=visual,
+        product_details=product_details, pre_edited=pre_edited,
     )
     provider = provider if provider is not None else get_provider()
     responses = []

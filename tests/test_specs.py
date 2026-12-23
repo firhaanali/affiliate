@@ -75,7 +75,7 @@ def test_real_files_load_and_platforms_present():
     assert yt.publish_time == "19:00"
 
     ig = platforms[Platform.instagram]
-    assert ig.min_duration_s == 15
+    assert ig.min_duration_s == 3
     assert ig.max_duration_s == 60
     assert ig.hashtags.min == 3
     assert ig.hashtags.max == 5

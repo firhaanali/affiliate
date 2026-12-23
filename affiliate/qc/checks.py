@@ -59,6 +59,7 @@ def check_render(
     expected_len_s: float,
     has_speech: bool,
     sub_png: Path | None,
+    check_loudness: bool = True,
 ) -> list[str]:
     p = Path(path)
     problems: list[str] = []
@@ -126,7 +127,7 @@ def check_render(
         except ValueError:
             problems.append(f"invalid duration format: {dur_str!r}")
 
-    if audio_stream is not None:
+    if audio_stream is not None and check_loudness:
         try:
             loudness = integrated_loudness(p)
             diff = abs(loudness - brand.loudness_lufs)

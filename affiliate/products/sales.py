@@ -16,7 +16,7 @@ from affiliate.publish.packs import UPLOADED
 
 log = get_logger(__name__)
 
-SYNC_DAYS = 60
+SYNC_DAYS = 90
 CHUNK = 100
 WINDOW_DAYS = 7
 CHART_DAYS = 30

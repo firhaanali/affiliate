@@ -17,7 +17,7 @@ HEARTBEAT_KEY = "affiliate:heartbeat"
 DRIVE_SCAN_KEY = "affiliate:drive_scan"
 DRIVE_FAIL_S = 20 * 60
 STALE_S = 20 * 60
-DISK_LIMIT = 0.85
+MIN_FREE_BYTES = 10 * 1024**3
 REPEAT_S = 24 * 3600
 VIDEO_QUEUE = "heavy"
 
@@ -81,9 +81,9 @@ def find_problems(started_at: float, now: float) -> dict[str, str]:
         problems["worker"] = "No worker is processing videos, so uploads wait in the queue."
     root = _media_root()
     usage = shutil.disk_usage(root if root.exists() else BASE_DIR)
-    if usage.used / usage.total >= DISK_LIMIT:
-        problems["disk"] = (f"Disk {usage.used / usage.total:.0%} full, {usage.free / 1e9:.1f} GB free. "
-                            "Lower MEDIA_RETENTION_DAYS or delete old videos.")
+    if usage.free < MIN_FREE_BYTES:
+        problems["disk"] = (f"Only {usage.free / 1024**3:.1f} GB of disk space is left, and rendering a video "
+                            "needs a few GB. Free up space, lower MEDIA_RETENTION_DAYS, or delete old videos.")
     return problems
 
 

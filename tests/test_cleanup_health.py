@@ -105,11 +105,18 @@ class FakeRedis:
 
 
 Usage = namedtuple("Usage", "total used free")
+GB = 1024**3
+
+
+def test_a_nearly_full_but_large_disk_is_fine(probes):
+    probes["redis"].value = b"5000"
+    probes["usage"] = Usage(228 * GB, 212 * GB, 16 * GB)
+    assert "disk" not in health.find_problems(started_at=0, now=5000)
 
 
 @pytest.fixture()
 def probes(monkeypatch):
-    state = {"redis": FakeRedis(), "served": True, "usage": Usage(100, 50, 50)}
+    state = {"redis": FakeRedis(), "served": True, "usage": Usage(500 * GB, 300 * GB, 200 * GB)}
     monkeypatch.setattr(health.settings, "drive_final_folder_id", "folder_final")
     monkeypatch.setattr(health, "_redis", lambda: state["redis"])
     monkeypatch.setattr(health, "_video_queue_served", lambda: state["served"])
@@ -126,10 +133,10 @@ def test_healthy_system_has_no_problems(probes):
 def test_each_failure_is_reported(probes):
     probes["redis"].value = b"1000"
     probes["served"] = False
-    probes["usage"] = Usage(100, 90, 10)
+    probes["usage"] = Usage(228 * GB, 223 * GB, int(4.5 * GB))
     problems = health.find_problems(started_at=0, now=1000 + 25 * 60)
     assert set(problems) == {"schedule", "worker", "disk"}
-    assert "25 minutes" in problems["schedule"] and "90% full" in problems["disk"]
+    assert "25 minutes" in problems["schedule"] and "Only 4.5 GB" in problems["disk"]
 
 
 def test_missing_heartbeat_waits_for_the_grace_period(probes):

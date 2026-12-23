@@ -65,7 +65,7 @@ def test_sync_replaces_the_window_and_keeps_older_days(api):
     api["harian"] = {"refi": {"2026-12-20": 2, "2026-12-22": 3}}
     assert sales.sync_sales() == 2
     assert sales.sync_sales() == 2
-    assert api["calls"][0] == (["luna", "refi"], "2026-10-25", "2026-12-23")
+    assert api["calls"][0] == (["luna", "refi"], "2026-09-25", "2026-12-23")
     with get_session() as s:
         rows = {(r.sku, r.day): r.units for r in s.query(ProductSale)}
     assert rows == {("REFI", dt.date(2026, 12, 20)): 2, ("REFI", dt.date(2026, 12, 22)): 3,

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 from config.settings import settings
@@ -23,10 +24,12 @@ def send_email(subject: str, body: str) -> None:
     message["To"] = ", ".join(recipients())
     message.set_content(body)
     host, port = settings.smtp_host.strip(), settings.smtp_port
-    smtp = smtplib.SMTP_SSL(host, port, timeout=TIMEOUT_S) if port == 465 else smtplib.SMTP(host, port, timeout=TIMEOUT_S)
+    context = ssl.create_default_context()
+    smtp = (smtplib.SMTP_SSL(host, port, timeout=TIMEOUT_S, context=context) if port == 465
+            else smtplib.SMTP(host, port, timeout=TIMEOUT_S))
     with smtp:
         if port != 465:
-            smtp.starttls()
+            smtp.starttls(context=context)
         if settings.smtp_user.strip():
             smtp.login(settings.smtp_user.strip(), settings.smtp_password)
         smtp.send_message(message)

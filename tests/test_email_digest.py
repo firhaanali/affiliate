@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import ssl
 
 import pytest
 
@@ -21,8 +22,9 @@ TODAY = dt.date(2026, 12, 23)
 class FakeSMTP:
     sent: list = []
 
-    def __init__(self, host, port, timeout):
+    def __init__(self, host, port, timeout, context=None):
         self.host, self.port, self.calls = host, port, []
+        self.context = context
 
     def __enter__(self):
         return self
@@ -30,8 +32,9 @@ class FakeSMTP:
     def __exit__(self, *exc):
         return False
 
-    def starttls(self):
+    def starttls(self, context=None):
         self.calls.append("starttls")
+        self.context = context
 
     def login(self, user, password):
         self.calls.append(("login", user))
@@ -68,13 +71,15 @@ def test_email_uses_starttls_and_sends_to_every_recipient(smtp):
     mailer.send_email("Subject", "Body")
     client, message = smtp.sent[0]
     assert client.port == 587 and client.calls == ["starttls", ("login", "me@example.test")]
+    assert client.context.verify_mode == ssl.CERT_REQUIRED and client.context.check_hostname
     assert message["To"] == "me@example.test, partner@example.test" and message["From"] == "me@example.test"
 
 
 def test_port_465_uses_ssl_without_starttls(smtp, monkeypatch):
     monkeypatch.setattr(settings, "smtp_port", 465)
     mailer.send_email("Subject", "Body")
-    assert "starttls" not in smtp.sent[0][0].calls
+    client = smtp.sent[0][0]
+    assert "starttls" not in client.calls and client.context.verify_mode == ssl.CERT_REQUIRED
 
 
 def test_email_is_off_without_host_or_recipients(monkeypatch):

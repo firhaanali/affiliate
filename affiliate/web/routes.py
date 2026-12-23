@@ -89,6 +89,20 @@ def home(request: Request):
                 catalog_on=dbusana.enabled(), drive=_drive_status())
 
 
+@router.post("/drive/check")
+def check_drive() -> RedirectResponse:
+    if not settings.drive_final_folder_id:
+        return back("/", "drive_off")
+    from affiliate.celery_app import scan_drive
+
+    try:
+        scan_drive.delay()
+    except Exception as exc:
+        log.error("drive check not queued: %s", exc)
+        return back("/", "drive_not_queued")
+    return back("/", "drive_checking")
+
+
 def _drive_status() -> dict | None:
     if not settings.drive_final_folder_id:
         return None

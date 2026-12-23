@@ -60,6 +60,7 @@
 </ul>
 
 {% if drive %}
+<div class="drive-row">
 <p class="drive-status drive-{{ drive.state }}" role="status">
   <span class="dot" aria-hidden="true"></span>
   {% if drive.state == "ok" %}Google Drive checked {{ drive.at | local }}{% if drive.new %} · {{ drive.new }} new {{ "video" if drive.new == 1 else "videos" }} added{% else %} · nothing new{% endif %}
@@ -68,6 +69,8 @@
   {% else %}Google Drive status is unavailable right now
   {% endif %}
 </p>
+<form method="post" action="/drive/check"><button class="link">Check Drive now</button></form>
+</div>
 {% endif %}
 
 <h2>Latest videos</h2>

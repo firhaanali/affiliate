@@ -80,7 +80,9 @@ strong, b { font-weight: 500; }
 
 .cart { display: inline-block; flex: none; width: 10px; height: 8px; background: var(--cart); border-radius: 1px 1px 4px 4px; }
 .dot { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
-.drive-status { display: flex; align-items: baseline; gap: 8px; margin-top: 16px; color: var(--text-2); }
+.drive-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: 16px; }
+.drive-row .link { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.drive-status { display: flex; align-items: baseline; gap: 8px; color: var(--text-2); }
 .drive-status .dot { transform: translateY(-1px); }
 .drive-ok .dot { background: var(--ok); }
 .drive-error { color: var(--bad); }

@@ -240,3 +240,23 @@ def test_app_can_be_added_to_the_home_screen(web):
     assert manifest["display"] == "standalone"
     for icon in [*manifest["icons"], {"src": "/static/icon-180.png"}]:
         assert web.get(icon["src"]).headers["content-type"] == "image/png"
+
+
+def test_check_drive_now_queues_a_scan(web, probes, monkeypatch):
+    from affiliate import celery_app
+
+    queued = []
+    monkeypatch.setattr(celery_app.scan_drive, "delay", lambda: queued.append(1))
+    assert "Check Drive now" in web.get("/").text
+    assert web.post("/drive/check").headers["location"] == "/?m=drive_checking"
+    assert queued == [1]
+
+    def broker_down():
+        raise ConnectionError("redis down")
+
+    monkeypatch.setattr(celery_app.scan_drive, "delay", broker_down)
+    assert web.post("/drive/check").headers["location"] == "/?m=drive_not_queued"
+
+    monkeypatch.setattr(health.settings, "drive_final_folder_id", "")
+    assert web.post("/drive/check").headers["location"] == "/?m=drive_off"
+    assert "Check Drive now" not in web.get("/").text

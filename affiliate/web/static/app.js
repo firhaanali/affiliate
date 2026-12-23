@@ -20,6 +20,118 @@ document.addEventListener("submit", (event) => {
   if (question && !confirm(question)) event.preventDefault();
 });
 
+const VIDEO_TYPES = [".mp4", ".mov", ".m4v", ".mkv", ".webm"];
+const fileSize = (bytes) => {
+  const [value, unit] = bytes >= 1024 ** 3 ? [bytes / 1024 ** 3, "GB"] : bytes >= 1024 ** 2 ? [bytes / 1024 ** 2, "MB"] : [bytes / 1024, "KB"];
+  return `${value.toLocaleString("id-ID", { maximumFractionDigits: 1 })} ${unit}`;
+};
+const fileProblem = (file, maxBytes) => {
+  if (!VIDEO_TYPES.some((ext) => file.name.toLowerCase().endsWith(ext))) return "Format video tidak didukung";
+  if (file.size > maxBytes) return "Video lebih dari 4 GB";
+  return "";
+};
+const words = (text) => text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+const guessSku = (fileName, products) => {
+  const tokens = new Set(words(fileName.replace(/\.[^.]+$/, "")));
+  let best = "";
+  let bestScore = 0;
+  let tie = false;
+  products.forEach(({ sku, name }) => {
+    const parts = words(name);
+    if (!parts.length || !(tokens.has(parts[0]) || tokens.has(sku.toLowerCase()))) return;
+    const score = parts.filter((w) => tokens.has(w)).length + 1;
+    if (score > bestScore) [best, bestScore, tie] = [sku, score, false];
+    else if (score === bestScore) tie = true;
+  });
+  return tie ? "" : best;
+};
+
+const makeCombo = (combo, onChange) => {
+  const trigger = combo.querySelector("[data-combo-trigger]");
+  const panel = combo.querySelector("[data-combo-panel]");
+  const search = combo.querySelector("[data-combo-search]");
+  const empty = combo.querySelector("[data-combo-empty]");
+  const rows = [...combo.querySelectorAll("[role=option]")];
+  let active = null;
+  let value = "";
+
+  const visible = () => rows.filter((row) => !row.hidden);
+  const setActive = (row) => {
+    if (active) active.classList.remove("active");
+    active = row;
+    if (!row) return;
+    row.classList.add("active");
+    row.scrollIntoView({ block: "nearest" });
+  };
+  const close = () => {
+    panel.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+  };
+  const open = () => {
+    panel.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    search.value = "";
+    rows.forEach((row) => { row.hidden = false; });
+    empty.hidden = true;
+    setActive(rows.find((row) => row.dataset.value === value) || rows[0]);
+    search.focus();
+  };
+  const show = () => {
+    const row = rows.find((r) => r.dataset.value === value);
+    rows.forEach((r) => r.setAttribute("aria-selected", String(r === row)));
+    const image = combo.querySelector("[data-combo-image]");
+    image.hidden = !row || !row.dataset.image;
+    if (!image.hidden) image.src = row.dataset.image;
+    combo.querySelector("[data-combo-label]").textContent = row ? row.dataset.label : "Pilih produk";
+    combo.querySelector("[data-combo-meta]").textContent = row ? row.dataset.meta : "";
+    trigger.classList.toggle("has-value", Boolean(row));
+  };
+  const set = (next) => {
+    value = next;
+    show();
+  };
+  const choose = (row) => {
+    set(row.dataset.value);
+    close();
+    trigger.focus();
+    onChange(value);
+  };
+
+  trigger.addEventListener("click", () => (panel.hidden ? open() : close()));
+  search.addEventListener("input", () => {
+    const query = search.value.trim().toLowerCase();
+    rows.forEach((row) => { row.hidden = query !== "" && !row.dataset.name.includes(query); });
+    empty.hidden = visible().length > 0;
+    setActive(visible()[0] || null);
+  });
+  search.addEventListener("keydown", (event) => {
+    const list = visible();
+    const index = list.indexOf(active);
+    if (event.key === "ArrowDown") setActive(list[Math.min(index + 1, list.length - 1)] || null);
+    else if (event.key === "ArrowUp") setActive(list[Math.max(index - 1, 0)] || null);
+    else if (event.key === "Enter" && active) choose(active);
+    else if (event.key === "Escape") {
+      close();
+      trigger.focus();
+    } else return;
+    event.preventDefault();
+  });
+  rows.forEach((row) => {
+    row.addEventListener("click", () => choose(row));
+    row.addEventListener("mousemove", () => { if (active !== row) setActive(row); });
+  });
+  document.addEventListener("click", (event) => {
+    if (!panel.hidden && !combo.contains(event.target) && !event.target.closest("[data-combo-opener]")) close();
+  });
+  show();
+  return {
+    get value() { return value; },
+    set,
+    open,
+    products: () => rows.map((row) => ({ sku: row.dataset.value, name: row.dataset.label })),
+  };
+};
+
 const uploadForm = document.querySelector("form[data-upload]");
 if (uploadForm) {
   const fileInput = uploadForm.querySelector("input[type=file]");
@@ -32,21 +144,12 @@ if (uploadForm) {
   const extras = uploadForm.querySelector("[data-extras]");
   const summary = uploadForm.querySelector("[data-summary]");
   const submit = uploadForm.querySelector("button[type=submit]");
-  const allowed = [".mp4", ".mov", ".m4v", ".mkv", ".webm"];
   const fileButton = uploadForm.querySelector("[data-file-button]");
+  const maxBytes = Number(fileInput.dataset.maxBytes);
   const emptyName = fileName.textContent;
-  let previewUrl = "";
   const emptyMeta = fileMeta.textContent;
+  let previewUrl = "";
 
-  const fileSize = (bytes) => {
-    const [value, unit] = bytes >= 1024 ** 3 ? [bytes / 1024 ** 3, "GB"] : bytes >= 1024 ** 2 ? [bytes / 1024 ** 2, "MB"] : [bytes / 1024, "KB"];
-    return `${value.toLocaleString("id-ID", { maximumFractionDigits: 1 })} ${unit}`;
-  };
-  const fileProblem = (file) => {
-    if (!allowed.some((ext) => file.name.toLowerCase().endsWith(ext))) return "Format video tidak didukung";
-    if (file.size > Number(fileInput.dataset.maxBytes)) return "Video lebih dari 4 GB";
-    return "";
-  };
   const extraBoxes = extras ? [...extras.querySelectorAll("input[type=checkbox]")] : [];
   const extraCount = () => extraBoxes.filter((b) => b.checked).length;
 
@@ -63,29 +166,23 @@ if (uploadForm) {
     }
   };
 
-  const words = (text) => text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+  const setMain = (sku) => {
+    main.value = sku;
+    main.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  const combo = makeCombo(uploadForm.querySelector("[data-combo]"), setMain);
+  uploadForm.querySelector("[data-native-select]").hidden = true;
+  uploadForm.querySelector("[data-combo]").hidden = false;
+
   const guessMain = (file) => {
     if (main.value) return;
-    const tokens = new Set(words(file.name.replace(/\.[^.]+$/, "")));
-    let best = null;
-    let bestScore = 0;
-    let tie = false;
-    [...main.options].filter((o) => o.value).forEach((option) => {
-      const name = words(option.textContent.split(" · ")[0]);
-      if (!name.length || !(tokens.has(name[0]) || tokens.has(option.value.toLowerCase()))) return;
-      const score = name.filter((w) => tokens.has(w)).length + 1;
-      if (score > bestScore) [best, bestScore, tie] = [option, score, false];
-      else if (score === bestScore) tie = true;
-    });
-    if (best && !tie) {
-      main.value = best.value;
-      main.dispatchEvent(new Event("change", { bubbles: true }));
-    }
+    const sku = guessSku(file.name, combo.products());
+    if (sku) setMain(sku);
   };
 
   const showFile = () => {
     const file = fileInput.files[0];
-    const problem = file ? fileProblem(file) : "";
+    const problem = file ? fileProblem(file, maxBytes) : "";
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = "";
     preview.hidden = !file || Boolean(problem);
@@ -123,90 +220,11 @@ if (uploadForm) {
     if (!showFile()) guessMain(fileInput.files[0]);
   });
 
-  const combo = uploadForm.querySelector("[data-combo]");
-  const trigger = combo.querySelector("[data-combo-trigger]");
-  const panel = combo.querySelector("[data-combo-panel]");
-  const comboSearch = combo.querySelector("[data-combo-search]");
-  const comboEmpty = combo.querySelector("[data-combo-empty]");
-  const comboRows = [...combo.querySelectorAll("[role=option]")];
-  let activeRow = null;
-  uploadForm.querySelector("[data-native-select]").hidden = true;
-  combo.hidden = false;
-
-  const visibleRows = () => comboRows.filter((row) => !row.hidden);
-  const setActive = (row) => {
-    if (activeRow) activeRow.classList.remove("active");
-    activeRow = row;
-    if (!row) return;
-    row.classList.add("active");
-    row.scrollIntoView({ block: "nearest" });
-  };
-  const closeCombo = () => {
-    panel.hidden = true;
-    trigger.setAttribute("aria-expanded", "false");
-  };
-  const openCombo = () => {
-    panel.hidden = false;
-    trigger.setAttribute("aria-expanded", "true");
-    comboSearch.value = "";
-    comboRows.forEach((row) => { row.hidden = false; });
-    comboEmpty.hidden = true;
-    setActive(comboRows.find((row) => row.dataset.value === main.value) || comboRows[0]);
-    comboSearch.focus();
-  };
-  const choose = (row) => {
-    main.value = row.dataset.value;
-    main.dispatchEvent(new Event("change", { bubbles: true }));
-    closeCombo();
-    trigger.focus();
-  };
-  const showChosen = () => {
-    const row = comboRows.find((r) => r.dataset.value === main.value);
-    comboRows.forEach((r) => r.setAttribute("aria-selected", String(r === row)));
-    uploadForm.querySelectorAll("[data-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pick === main.value)));
-    const image = combo.querySelector("[data-combo-image]");
-    image.hidden = !row || !row.dataset.image;
-    if (!image.hidden) image.src = row.dataset.image;
-    combo.querySelector("[data-combo-label]").textContent = row ? row.dataset.label : "Pilih produk";
-    combo.querySelector("[data-combo-meta]").textContent = row ? row.dataset.meta : "";
-    trigger.classList.toggle("has-value", Boolean(row));
-  };
-
-  trigger.addEventListener("click", () => (panel.hidden ? openCombo() : closeCombo()));
   uploadForm.querySelector("#main-label").addEventListener("click", (event) => {
     event.preventDefault();
-    openCombo();
+    combo.open();
   });
-  comboSearch.addEventListener("input", () => {
-    const query = comboSearch.value.trim().toLowerCase();
-    comboRows.forEach((row) => { row.hidden = query !== "" && !row.dataset.name.includes(query); });
-    comboEmpty.hidden = visibleRows().length > 0;
-    setActive(visibleRows()[0] || null);
-  });
-  comboSearch.addEventListener("keydown", (event) => {
-    const rows = visibleRows();
-    const index = rows.indexOf(activeRow);
-    if (event.key === "ArrowDown") setActive(rows[Math.min(index + 1, rows.length - 1)] || null);
-    else if (event.key === "ArrowUp") setActive(rows[Math.max(index - 1, 0)] || null);
-    else if (event.key === "Enter" && activeRow) choose(activeRow);
-    else if (event.key === "Escape") {
-      closeCombo();
-      trigger.focus();
-    } else return;
-    event.preventDefault();
-  });
-  comboRows.forEach((row) => {
-    row.addEventListener("click", () => choose(row));
-    row.addEventListener("mousemove", () => { if (activeRow !== row) setActive(row); });
-  });
-  document.addEventListener("click", (event) => {
-    if (!panel.hidden && !combo.contains(event.target) && !event.target.closest("#main-label")) closeCombo();
-  });
-
-  uploadForm.querySelectorAll("[data-pick]").forEach((button) => button.addEventListener("click", () => {
-    main.value = button.dataset.pick;
-    main.dispatchEvent(new Event("change", { bubbles: true }));
-  }));
+  uploadForm.querySelectorAll("[data-pick]").forEach((button) => button.addEventListener("click", () => setMain(button.dataset.pick)));
 
   const syncExtras = () => {
     if (!extras) return;
@@ -235,6 +253,10 @@ if (uploadForm) {
       showSummary();
     });
   }
+  const showChosen = () => {
+    combo.set(main.value);
+    uploadForm.querySelectorAll("[data-pick]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pick === main.value)));
+  };
   main.addEventListener("change", () => {
     showChosen();
     syncExtras();
@@ -250,9 +272,9 @@ if (uploadForm) {
     const missing = !fileInput.files[0] ? "Pilih video dulu" : !main.value ? "Pilih produk utama dulu" : "";
     fileError.textContent = missing;
     fileError.hidden = !missing;
-    if (missing) fileError.dataset.missing = "1";
     if (missing) {
-      if (!main.value && fileInput.files[0]) openCombo();
+      fileError.dataset.missing = "1";
+      if (!main.value && fileInput.files[0]) combo.open();
       return;
     }
     const bar = uploadForm.querySelector("progress");
@@ -279,6 +301,150 @@ if (uploadForm) {
     submit.textContent = "Mengunggah...";
     xhr.send(new FormData(uploadForm));
   });
+}
+
+const batchForm = document.querySelector("form[data-batch]");
+if (batchForm) {
+  const input = batchForm.querySelector("input[type=file]");
+  const drop = batchForm.querySelector("[data-drop]");
+  const list = batchForm.querySelector("[data-rows]");
+  const listPanel = batchForm.querySelector("[data-batch-panel]");
+  const template = document.querySelector("[data-row-template]");
+  const summary = batchForm.querySelector("[data-summary]");
+  const submit = batchForm.querySelector("button[type=submit]");
+  const maxBytes = Number(input.dataset.maxBytes);
+  const items = [];
+  let sending = false;
+
+  const RESULTS = {
+    uploaded: "Masuk antrean",
+    duplicate: "Sudah pernah diupload",
+    queued_later: "Tersimpan, diproses saat worker aktif",
+  };
+
+  const setStatus = (item, text, kind = "") => {
+    item.status.textContent = text;
+    item.status.className = `batch-status ${kind}`;
+  };
+  const pending = () => items.filter((item) => !item.done && !item.problem);
+  const refresh = () => {
+    listPanel.hidden = items.length === 0;
+    const waiting = pending();
+    const missing = waiting.filter((item) => !item.combo.value).length;
+    const done = items.filter((item) => item.done).length;
+    const parts = [];
+    if (waiting.length) parts.push(`${waiting.length} video siap diupload`);
+    if (missing) parts.push(`${missing} belum dipilih produknya`);
+    if (done) parts.push(`${done} selesai`);
+    summary.textContent = parts.length ? parts.join(" · ") : "Pilih video yang mau diupload";
+    summary.classList.toggle("incomplete", !waiting.length || missing > 0);
+    if (!sending) {
+      submit.disabled = !waiting.length;
+      submit.textContent = waiting.length ? `Upload ${waiting.length} video` : "Upload semua";
+    }
+  };
+
+  const addFile = (file) => {
+    if (items.some((item) => item.file.name === file.name && item.file.size === file.size)) return;
+    const row = template.content.firstElementChild.cloneNode(true);
+    const item = { file, row, status: row.querySelector("[data-row-status]"), done: false };
+    item.problem = fileProblem(file, maxBytes);
+    item.url = item.problem ? "" : URL.createObjectURL(file);
+    const preview = row.querySelector("[data-row-preview]");
+    if (item.url) preview.src = `${item.url}#t=0.1`;
+    else preview.replaceWith(Object.assign(document.createElement("span"), { className: "frame" }));
+    row.querySelector("[data-row-name]").textContent = file.name;
+    row.querySelector("[data-row-meta]").textContent = fileSize(file.size);
+    item.combo = makeCombo(row.querySelector("[data-combo]"), () => {
+      if (!item.done) setStatus(item, "");
+      refresh();
+    });
+    item.combo.set(guessSku(file.name, item.combo.products()));
+    if (item.problem) setStatus(item, item.problem, "error");
+    row.querySelector("[data-row-remove]").addEventListener("click", () => {
+      if (sending) return;
+      if (item.url) URL.revokeObjectURL(item.url);
+      items.splice(items.indexOf(item), 1);
+      row.remove();
+      refresh();
+    });
+    items.push(item);
+    list.append(row);
+  };
+  const addFiles = (files) => {
+    [...files].forEach(addFile);
+    input.value = "";
+    refresh();
+  };
+
+  input.addEventListener("change", () => addFiles(input.files));
+  drop.addEventListener("click", (event) => {
+    if (!event.target.closest("label")) input.click();
+  });
+  ["dragenter", "dragover"].forEach((type) => drop.addEventListener(type, (event) => {
+    event.preventDefault();
+    drop.classList.add("dragging");
+  }));
+  ["dragleave", "drop"].forEach((type) => drop.addEventListener(type, () => drop.classList.remove("dragging")));
+  drop.addEventListener("drop", (event) => {
+    event.preventDefault();
+    addFiles(event.dataTransfer.files);
+  });
+
+  const send = (item) => new Promise((resolve) => {
+    const data = new FormData();
+    data.append("file", item.file);
+    data.append("main_sku", item.combo.value);
+    batchForm.querySelectorAll("[data-shared] input:checked").forEach((box) => data.append(box.name, box.value));
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", batchForm.action);
+    xhr.setRequestHeader("Accept", "application/json");
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) setStatus(item, `Mengunggah ${Math.round((e.loaded / e.total) * 100)}%`);
+    };
+    xhr.onload = () => {
+      let body = {};
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        body = {};
+      }
+      if (xhr.status < 400 && body.video_id) {
+        item.done = true;
+        item.row.classList.add("done");
+        setStatus(item, "", "ok");
+        item.status.append(`${RESULTS[body.result] || "Selesai"} · `,
+          Object.assign(document.createElement("a"), { href: `/videos/${body.video_id}`, textContent: "Lihat" }));
+      } else {
+        setStatus(item, body.error || "Upload gagal, coba lagi", "error");
+      }
+      resolve();
+    };
+    xhr.onerror = () => {
+      setStatus(item, "Koneksi terputus, coba lagi", "error");
+      resolve();
+    };
+    setStatus(item, "Mengunggah 0%");
+    xhr.send(data);
+  });
+
+  batchForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const waiting = pending();
+    const missing = waiting.filter((item) => !item.combo.value);
+    if (missing.length) {
+      missing.forEach((item) => setStatus(item, "Pilih produk dulu", "error"));
+      missing[0].combo.open();
+      return;
+    }
+    sending = true;
+    submit.disabled = true;
+    submit.textContent = "Mengunggah...";
+    for (const item of waiting) await send(item);
+    sending = false;
+    refresh();
+  });
+  refresh();
 }
 
 const productTools = document.querySelector("[data-product-tools]");

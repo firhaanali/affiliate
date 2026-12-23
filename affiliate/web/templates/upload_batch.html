@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_combo.html" import product_combo %}
+{% block title %}Upload banyak video{% endblock %}
+{% block content %}
+<a class="back" href="/upload">Upload satu video</a>
+<h1>Upload banyak video</h1>
+{% if not products %}
+<p class="mt-24 empty">Tambahkan produk dulu supaya nama, harga, dan link di video tidak dikarang. <a href="/products/new">Tambah produk</a></p>
+{% else %}
+<noscript><p class="mt-24 error">Halaman ini butuh JavaScript. Pakai <a href="/upload">upload satu video</a>.</p></noscript>
+<form method="post" action="/upload" class="batch-form" data-batch novalidate>
+  <div class="batch-top">
+    <div class="dropzone batch-drop" data-drop>
+      <strong>Seret beberapa video ke sini</strong>
+      <small class="muted">Produk ditebak dari nama file; periksa sebelum upload</small>
+      <label for="batch-files" class="button">Pilih video</label>
+    </div>
+    <input id="batch-files" type="file" multiple class="visually-hidden" accept="video/mp4,video/quicktime,video/x-m4v,video/x-matroska,video/webm,.mp4,.mov,.m4v,.mkv,.webm" data-max-bytes="{{ max_bytes }}">
+    <section class="panel batch-options">
+      <h2>Berlaku untuk semua video</h2>
+      {% include "_upload_options.html" %}
+    </section>
+  </div>
+
+  <section class="panel batch-list" hidden data-batch-panel>
+    <h2>Video dan produk utamanya</h2>
+    <ol class="batch-rows" data-rows></ol>
+  </section>
+
+  <div class="panel upload-submit">
+    <p class="summary" data-summary>Pilih video yang mau diupload</p>
+    <button class="primary" type="submit" disabled>Upload semua</button>
+  </div>
+</form>
+
+<template data-row-template>
+  <li class="batch-row">
+    <video class="frame" muted playsinline preload="metadata" data-row-preview></video>
+    <div class="batch-file"><strong data-row-name></strong><small class="muted" data-row-meta></small></div>
+    {{ product_combo(products, hidden=false) }}
+    <p class="batch-status" aria-live="polite" data-row-status></p>
+    <button type="button" class="button quiet" data-row-remove>Hapus</button>
+  </li>
+</template>
+{% endif %}
+{% endblock %}

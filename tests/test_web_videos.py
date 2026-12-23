@@ -53,6 +53,28 @@ def test_upload_keeps_edited_and_muted_choices(web, queued):
     assert "Sudah diedit" in page and "Suara dihapus" in page
 
 
+def test_batch_upload_gets_json_answers(web, queued):
+    def send(name, content, sku="NIKI-1"):
+        return web.post("/upload", data={"main_sku": sku, "pre_edited": "1"}, headers={"Accept": "application/json"},
+                        files={"file": (name, content, "video/mp4")})
+
+    first = send("a.mp4", b"one")
+    assert first.status_code == 200 and first.json() == {"video_id": 1, "result": "uploaded"}
+    assert send("copy.mp4", b"one").json() == {"video_id": 1, "result": "duplicate"}
+    bad = send("b.mp4", b"two", sku="NOPE")
+    assert bad.status_code == 422 and bad.json() == {"error": "Pilih produk utama dari daftar."}
+    assert send("c.txt", b"three").json()["error"].startswith("Format .txt")
+    with get_session() as s:
+        assert s.get(Video, 1).pre_edited and not s.get(Video, 1).has_narration
+
+
+def test_batch_page_lists_products_in_the_row_template(web, queued):
+    html = web.get("/upload/batch").text
+    assert "data-row-template" in html and 'data-value="NIKI-1"' in html
+    assert 'name="pre_edited" value="1" checked' in html
+    assert 'href="/upload/batch"' in web.get("/upload").text
+
+
 def test_same_video_twice_points_to_the_first_one(web, web_env, queued):
     _upload(web)
     response = _upload(web, name="copy.mp4")

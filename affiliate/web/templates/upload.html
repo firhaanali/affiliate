@@ -1,7 +1,11 @@
 {% extends "base.html" %}
+{% from "_combo.html" import product_combo %}
 {% block title %}Upload{% endblock %}
 {% block content %}
-<h1>Upload video review</h1>
+<div class="head">
+  <h1>Upload video review</h1>
+  <a class="button" href="/upload/batch">Upload banyak video</a>
+</div>
 {% if not products %}
 <p class="mt-24 empty">Tambahkan produk dulu supaya nama, harga, dan link di video tidak dikarang. <a href="/products/new">Tambah produk</a></p>
 {% else %}
@@ -16,14 +20,7 @@
       <label for="file" class="button" data-file-button>Pilih video</label>
     </div>
     <input id="file" name="file" type="file" class="visually-hidden" accept="video/mp4,video/quicktime,video/x-m4v,video/x-matroska,video/webm,.mp4,.mov,.m4v,.mkv,.webm" data-max-bytes="{{ max_bytes }}" required>
-    <div class="check-list">
-      <label class="check"><input type="checkbox" name="narration" value="1" checked>
-        <span>Video berisi suara saya menjelaskan produk<small class="muted">Kalau ternyata hanya musik, sistem mendeteksinya sendiri dan melewati subtitle</small></span></label>
-      <label class="check"><input type="checkbox" name="pre_edited" value="1">
-        <span>Video sudah saya edit<small class="muted">Teks, musik, dan warna dibiarkan; sistem hanya menyesuaikan durasi dan membuat caption, hashtag, serta cover</small></span></label>
-      <label class="check"><input type="checkbox" name="mute_audio" value="1">
-        <span>Hapus suara video<small class="muted">Video dikirim tanpa suara supaya Anda bisa memasang lagu trending di aplikasi</small></span></label>
-    </div>
+    {% include "_upload_options.html" %}
   </section>
 
   <section class="panel upload-products">
@@ -43,34 +40,14 @@
     {% endif %}
 
     <div class="field">
-      <label for="main_sku" class="field-label" id="main-label">Produk utama</label>
+      <label for="main_sku" class="field-label" id="main-label" data-combo-opener>Produk utama</label>
       <span class="select" data-native-select>
         <select id="main_sku" name="main_sku" required>
           <option value="">Pilih produk</option>
           {% for p in products %}<option value="{{ p.sku }}" {% if p.sku == chosen %}selected{% endif %}>{{ p.name }} · {{ p.sku }}{% if p.stock == 0 %} (stok habis){% endif %}</option>{% endfor %}
         </select>
       </span>
-      <div class="combo" data-combo hidden>
-        <button type="button" class="combo-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="main-label" data-combo-trigger>
-          <img alt="" width="36" height="48" referrerpolicy="no-referrer" hidden data-combo-image>
-          <span class="combo-text"><span data-combo-label>Pilih produk</span><small class="muted" data-combo-meta></small></span>
-        </button>
-        <div class="combo-panel" hidden data-combo-panel>
-          <input type="search" placeholder="Cari nama atau SKU" aria-label="Cari produk utama" aria-controls="main-options" autocomplete="off" data-combo-search>
-          <ul class="combo-list" role="listbox" id="main-options" aria-labelledby="main-label" data-combo-list>
-            {% for p in products %}
-            <li role="option" aria-selected="false" data-value="{{ p.sku }}" data-name="{{ (p.name ~ ' ' ~ p.sku) | lower }}"
-                data-label="{{ p.name }}" data-image="{{ p.image_url or '' }}"
-                data-meta="{{ p.sku }}{% if p.stock is not none %} · {{ 'Stok habis' if p.stock == 0 else 'Stok ' ~ (p.stock | number) }}{% endif %}{% if p.sold_90d %} · Terjual {{ p.sold_90d | number }} dalam 90 hari{% endif %}">
-              {% if p.image_url %}<img src="{{ p.image_url }}" alt="" width="28" height="37" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="ph"></span>{% endif %}
-              <span class="option-name">{{ p.name }}<small class="muted">{{ p.sku }}</small></span>
-              <small class="muted option-stock">{% if p.stock == 0 %}Stok habis{% elif p.stock is not none %}Stok {{ p.stock | number }}{% endif %}</small>
-            </li>
-            {% endfor %}
-          </ul>
-          <p class="muted combo-empty" hidden data-combo-empty>Tidak ada produk yang cocok</p>
-        </div>
-      </div>
+      {{ product_combo(products, "main-label", "main-options") }}
     </div>
 
     {% if products|length > 1 %}

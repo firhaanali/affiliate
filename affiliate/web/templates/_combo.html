@@ -1,0 +1,23 @@
+{% macro product_combo(products, label_id="", list_id="", hidden=true) %}
+<div class="combo" data-combo{% if hidden %} hidden{% endif %}>
+  <button type="button" class="combo-trigger" aria-haspopup="listbox" aria-expanded="false" {% if label_id %}aria-labelledby="{{ label_id }}"{% else %}aria-label="Pilih produk"{% endif %} data-combo-trigger>
+    <img alt="" width="36" height="48" referrerpolicy="no-referrer" hidden data-combo-image>
+    <span class="combo-text"><span data-combo-label>Pilih produk</span><small class="muted" data-combo-meta></small></span>
+  </button>
+  <div class="combo-panel" hidden data-combo-panel>
+    <input type="search" placeholder="Cari nama atau SKU" aria-label="Cari produk" {% if list_id %}aria-controls="{{ list_id }}"{% endif %} autocomplete="off" data-combo-search>
+    <ul class="combo-list" role="listbox" {% if list_id %}id="{{ list_id }}"{% endif %} {% if label_id %}aria-labelledby="{{ label_id }}"{% else %}aria-label="Produk"{% endif %} data-combo-list>
+      {% for p in products %}
+      <li role="option" aria-selected="false" data-value="{{ p.sku }}" data-name="{{ (p.name ~ ' ' ~ p.sku) | lower }}"
+          data-label="{{ p.name }}" data-image="{{ p.image_url or '' }}"
+          data-meta="{{ p.sku }}{% if p.stock is not none %} · {{ 'Stok habis' if p.stock == 0 else 'Stok ' ~ (p.stock | number) }}{% endif %}{% if p.sold_90d %} · Terjual {{ p.sold_90d | number }} dalam 90 hari{% endif %}">
+        {% if p.image_url %}<img src="{{ p.image_url }}" alt="" width="28" height="37" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="ph"></span>{% endif %}
+        <span class="option-name">{{ p.name }}<small class="muted">{{ p.sku }}</small></span>
+        <small class="muted option-stock">{% if p.stock == 0 %}Stok habis{% elif p.stock is not none %}Stok {{ p.stock | number }}{% endif %}</small>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="muted combo-empty" hidden data-combo-empty>Tidak ada produk yang cocok</p>
+  </div>
+</div>
+{% endmacro %}

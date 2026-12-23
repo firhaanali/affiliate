@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import select
 
 from config.logging_config import get_logger
@@ -51,28 +51,51 @@ def upload_form(request: Request):
     return _upload_page(request)
 
 
+@router.get("/upload/batch")
+def upload_batch_form(request: Request):
+    with get_session() as s:
+        products = _products(s)
+    return page(request, "upload_batch.html", products=products, max_bytes=MAX_UPLOAD_BYTES)
+
+
+def _wants_json(request: Request) -> bool:
+    return "application/json" in request.headers.get("accept", "")
+
+
 @router.post("/upload")
 def upload(request: Request, file: UploadFile, main_sku: str = Form(""),
            extra_skus: list[str] = Form(default_factory=list), narration: str = Form(""),
            pre_edited: str = Form(""), mute_audio: str = Form("")):
+    as_json = _wants_json(request)
+
+    def rejected(message: str):
+        if as_json:
+            return JSONResponse({"error": message}, status_code=422)
+        return _upload_page(request, message, 422)
+
+    def done(video_id: int, result: str):
+        if as_json:
+            return JSONResponse({"video_id": video_id, "result": result})
+        return back(f"/videos/{video_id}", result)
+
     skus = list(dict.fromkeys([main_sku, *extra_skus]))
     with get_session() as s:
         known = {p.sku for p in _products(s)}
     if not main_sku or not set(skus) <= known:
-        return _upload_page(request, "Pilih produk utama dari daftar.", 422)
+        return rejected("Pilih produk utama dari daftar.")
     try:
         stored = store_upload(file.file, file.filename or "", skus, has_narration=bool(narration),
                               pre_edited=bool(pre_edited), mute_audio=bool(mute_audio))
     except UploadRejected as exc:
-        return _upload_page(request, str(exc), 422)
+        return rejected(str(exc))
     if stored.duplicate:
-        return back(f"/videos/{stored.video_id}", "duplicate")
+        return done(stored.video_id, "duplicate")
     try:
         dispatch_next(stored.video_id, VideoStatus.discovered)
     except Exception as exc:
         log.error("video %s stored but not queued: %s", stored.video_id, exc)
-        return back(f"/videos/{stored.video_id}", "queued_later")
-    return back(f"/videos/{stored.video_id}", "uploaded")
+        return done(stored.video_id, "queued_later")
+    return done(stored.video_id, "uploaded")
 
 
 @router.get("/videos")

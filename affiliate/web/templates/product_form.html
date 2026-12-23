@@ -1,55 +1,95 @@
 {% extends "base.html" %}
 {% block title %}{{ "Tambah produk" if is_new else product.name }}{% endblock %}
+{% macro video_panel() %}
+<aside class="panel side-panel">
+  {% if pick_reasons %}
+  <div class="pick-note">
+    <h2>Disarankan hari ini</h2>
+    <ul class="reasons">{% for r in pick_reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  <h2>Video produk ini</h2>
+  {% if videos %}
+  <ul class="plain video-list">
+    {% for v in videos %}
+    <li class="video-cell">
+      {% if v.has_cover %}<img class="frame thumb" src="/videos/{{ v.id }}/cover" alt="" loading="lazy">{% else %}<span class="frame thumb"></span>{% endif %}
+      <div><a href="/videos/{{ v.id }}">#{{ v.id }} {{ v.file_name }}</a>
+        <small class="muted">{{ v.created_at | local }} <span class="status s-{{ v.status }}">{{ STATUS_LABELS.get(v.status, v.status) }}</span></small></div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Belum ada video untuk produk ini</p>
+  {% endif %}
+</aside>
+{% endmacro %}
 {% block content %}
 <a class="back" href="/products">Kembali ke daftar produk</a>
 {% if product.catalog_slug %}
-<div class="product-head">
-  {% if product.image_url %}<img src="{{ product.image_url }}" alt="" width="96" height="128" referrerpolicy="no-referrer">{% endif %}
+<div class="product-layout">
   <div>
-    <h1>{{ product.name }}</h1>
-    <p class="lead">{{ product.full_name }}</p>
+    <div class="product-head">
+      {% if product.image_url %}<img src="{{ product.image_url }}" alt="" width="96" height="128" referrerpolicy="no-referrer">{% endif %}
+      <div>
+        <h1>{{ product.name }}</h1>
+        <p class="lead">{{ product.full_name }}</p>
+      </div>
+    </div>
+    <dl class="facts">
+      <div><dt>SKU</dt><dd>{{ product.sku }}</dd></div>
+      <div><dt>Harga kini</dt><dd>{{ product.price_now | rupiah if product.price_now else "-" }}</dd></div>
+      <div><dt>Diskon</dt><dd>{{ product.discount_pct ~ "%" if product.discount_pct else "-" }}</dd></div>
+      <div><dt>Stok</dt><dd>{{ product.stock | number }}</dd></div>
+      <div><dt>Terjual 90 hari</dt><dd>{{ product.sold_90d | number }}</dd></div>
+    </dl>
+    <ul class="plain mt-24">
+      {% for platform, url in product.links.items() %}
+      <li class="link-row"><span class="muted">{{ "TikTok" if platform == "tiktok" else "Shopee" }}</span> <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ url }}</a></li>
+      {% endfor %}
+    </ul>
+    <p class="muted mt-24">Data ini diambil dari D'Busana. Video hanya menampilkan nama produk, tanpa harga, supaya tidak basi saat promo berubah.</p>
+    <div class="row mt-24"><a class="button primary" href="/upload?sku={{ product.sku }}">Upload video produk ini</a></div>
   </div>
+  {{ video_panel() }}
 </div>
-<dl class="facts">
-  <div><dt>SKU</dt><dd>{{ product.sku }}</dd></div>
-  <div><dt>Harga kini</dt><dd>{{ product.price_now | rupiah if product.price_now else "-" }}</dd></div>
-  <div><dt>Diskon</dt><dd>{{ product.discount_pct ~ "%" if product.discount_pct else "-" }}</dd></div>
-  <div><dt>Stok</dt><dd>{{ product.stock | number }}</dd></div>
-  <div><dt>Terjual 90 hari</dt><dd>{{ product.sold_90d | number }}</dd></div>
-</dl>
-<ul class="plain mt-24">
-  {% for platform, url in product.links.items() %}
-  <li><span class="muted">{{ "TikTok" if platform == "tiktok" else "Shopee" }}</span> <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ url }}</a></li>
-  {% endfor %}
-</ul>
-<p class="muted mt-24">Data ini diambil dari D'Busana. Video hanya menampilkan nama produk, tanpa harga, supaya tidak basi saat promo berubah.</p>
-<div class="row mt-24"><a class="button primary" href="/upload?sku={{ product.sku }}">Upload video produk ini</a></div>
 {% else %}
 <h1>{{ "Tambah produk" if is_new else "Ubah produk" }}</h1>
-<form method="post" action="{{ '/products/new' if is_new else '/products/' ~ product.sku }}" class="panel stack form">
-  <label for="sku">SKU</label>
-  {% if is_new %}
-  <input id="sku" name="sku" value="{{ product.sku or '' }}" required maxlength="64" autocapitalize="characters">
-  <small class="muted">Kode unik produk, misalnya NIKI-DRESS-01</small>
-  {% else %}
-  <input id="sku" value="{{ product.sku }}" disabled>
-  {% endif %}
-  {% if errors.sku %}<p class="error">{{ errors.sku }}</p>{% endif %}
+<div class="product-layout{{ ' single' if is_new else '' }}">
+<form method="post" action="{{ '/products/new' if is_new else '/products/' ~ product.sku }}" class="panel form form-grid">
+  <div class="field">
+    <label for="sku">SKU</label>
+    {% if is_new %}
+    <input id="sku" name="sku" value="{{ product.sku or '' }}" required maxlength="64" autocapitalize="characters">
+    <small class="muted">Kode unik produk, misalnya NIKI-DRESS-01</small>
+    {% else %}
+    <input id="sku" value="{{ product.sku }}" disabled>
+    {% endif %}
+    {% if errors.sku %}<p class="error">{{ errors.sku }}</p>{% endif %}
+  </div>
 
-  <label for="name">Nama produk</label>
-  <input id="name" name="name" value="{{ product.name or '' }}" required maxlength="200">
-  {% if errors.name %}<p class="error">{{ errors.name }}</p>{% endif %}
+  <div class="field">
+    <label for="name">Nama produk</label>
+    <input id="name" name="name" value="{{ product.name or '' }}" required maxlength="200">
+    {% if errors.name %}<p class="error">{{ errors.name }}</p>{% endif %}
+  </div>
 
-  <label for="price">Harga (opsional)</label>
-  <input id="price" name="price" value="{{ product.price if product.price is not none else '' }}" inputmode="numeric" placeholder="177000">
-  <small class="muted">Kosongkan kalau harga sering berubah; video hanya menampilkan nama produk</small>
-  {% if errors.price %}<p class="error">{{ errors.price }}</p>{% endif %}
+  <div class="field">
+    <label for="price">Harga (opsional)</label>
+    <input id="price" name="price" value="{{ product.price if product.price is not none else '' }}" inputmode="numeric" placeholder="177000">
+    <small class="muted">Kosongkan kalau harga sering berubah; video hanya menampilkan nama produk</small>
+    {% if errors.price %}<p class="error">{{ errors.price }}</p>{% endif %}
+  </div>
 
-  <label for="product_url">Link affiliate</label>
-  <input id="product_url" name="product_url" type="url" value="{{ product.product_url or '' }}" placeholder="https://">
-  {% if errors.product_url %}<p class="error">{{ errors.product_url }}</p>{% endif %}
+  <div class="field">
+    <label for="product_url">Link affiliate</label>
+    <input id="product_url" name="product_url" type="url" value="{{ product.product_url or '' }}" placeholder="https://">
+    {% if errors.product_url %}<p class="error">{{ errors.product_url }}</p>{% endif %}
+  </div>
 
-  <div class="row"><button class="primary">Simpan produk</button><a class="button" href="/products">Batal</a></div>
+  <div class="row field-wide"><button class="primary">Simpan produk</button><a class="button" href="/products">Batal</a></div>
 </form>
+{% if not is_new %}{{ video_panel() }}{% endif %}
+</div>
 {% endif %}
 {% endblock %}

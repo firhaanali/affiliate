@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import re
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -29,6 +30,18 @@ STATUS_LABELS = {
     "closed": "Ditutup",
     "failed": "Gagal",
 }
+PLATFORM_LABELS = {"tiktok": "TikTok", "shopee": "Shopee Video", "youtube": "YouTube Shorts",
+                   "instagram": "Instagram Reels"}
+QC_LABELS = {"pending": "Menunggu", "passed": "Lolos", "failed": "Gagal"}
+STEP_LABELS = {
+    "analyze": "Transkrip", "plan": "Rencana edit", "replan": "Rencana edit ulang", "render": "Render",
+    "qc": "Cek kualitas", "rerender": "Render ulang", "approval": "Keputusan review", "retry": "Proses ulang",
+    "pack": "Paket unggah", "uploaded": "Ditandai diunggah", "publish": "Publikasi",
+    **{f"{key}_pack": f"Paket {label}" for key, label in PLATFORM_LABELS.items()},
+}
+EVENT_STATUS_LABELS = {"succeeded": "berhasil", "done": "selesai", "failed": "gagal"}
+_BY = re.compile(r"^(?:(\w+) v(\d+) )?by (.+)$")
+
 MESSAGES = {
     "logged_out": "Anda sudah keluar",
     "product_saved": "Produk disimpan",
@@ -68,6 +81,23 @@ def rupiah(value) -> str:
     return "-" if value is None else format_price(value)
 
 
+def event_step(step: str) -> str:
+    return STEP_LABELS.get(step, step)
+
+
+def event_status(status: str) -> str:
+    return EVENT_STATUS_LABELS.get(status) or STATUS_LABELS.get(status, status).lower()
+
+
+def event_message(message: str | None) -> str:
+    match = _BY.match(message or "")
+    if not match:
+        return message or ""
+    platform, version, who = match.groups()
+    prefix = f"{PLATFORM_LABELS.get(platform, platform)} v{version} " if platform else ""
+    return f"{prefix}oleh {who}"
+
+
 def number(value) -> str:
     return "-" if value is None else format_count(value)
 
@@ -79,6 +109,11 @@ templates.env.globals["static_version"] = hashlib.sha256(
 templates.env.filters["local"] = local_time
 templates.env.filters["rupiah"] = rupiah
 templates.env.filters["number"] = number
+templates.env.filters["event_step"] = event_step
+templates.env.filters["event_status"] = event_status
+templates.env.filters["event_message"] = event_message
+templates.env.globals["PLATFORM_LABELS"] = PLATFORM_LABELS
+templates.env.globals["QC_LABELS"] = QC_LABELS
 
 
 def page(request: Request, name: str, status_code: int = 200, **context):

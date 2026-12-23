@@ -110,3 +110,13 @@ def test_rotating_the_session_secret_logs_everyone_out(web, monkeypatch):
     assert web.get("/").status_code == 200
     monkeypatch.setattr(settings, "session_secret", "rotated")
     assert web.get("/").headers["location"] == "/login"
+
+
+def test_history_and_renders_use_readable_labels():
+    from affiliate.web.common import event_message, event_status, event_step
+
+    assert event_step("youtube_pack") == "Paket YouTube Shorts" and event_step("custom") == "custom"
+    assert event_status("succeeded") == "berhasil" and event_status("awaiting_approval") == "perlu review"
+    assert event_message("instagram v2 by web") == "Instagram Reels v2 oleh web"
+    assert event_message("by telegram:42") == "oleh telegram:42"
+    assert event_message("render took 40s") == "render took 40s" and event_message(None) == ""

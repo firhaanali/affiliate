@@ -35,8 +35,8 @@
         <thead><tr><th>Platform</th><th class="num">Versi</th><th class="num">Durasi</th><th>QC</th></tr></thead>
         <tbody>
         {% for r in video.renders %}
-        <tr><td>{{ r.platform }}</td><td class="num meta">v{{ r.plan_version }}</td>
-            <td class="num meta">{{ "%.1f"|format(r.duration_s) if r.duration_s else "-" }} dtk</td><td>{{ r.qc_status }}</td></tr>
+        <tr><td>{{ PLATFORM_LABELS.get(r.platform, r.platform) }}</td><td class="num meta">v{{ r.plan_version }}</td>
+            <td class="num meta">{{ ("%.1f"|format(r.duration_s)).replace(".", ",") ~ " dtk" if r.duration_s else "-" }}</td><td>{{ QC_LABELS.get(r.qc_status, r.qc_status) }}</td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -48,8 +48,8 @@
       <ol class="timeline">
         {% for e in video.job_events %}
         <li><span class="when">{{ e.created_at | local }}</span>
-          <span><strong>{{ e.step }}</strong> {{ STATUS_LABELS.get(e.status, e.status) }}
-          {% if e.message %}<small class="{{ 'error' if e.status == 'failed' else '' }}">{{ e.message }}</small>{% endif %}</span></li>
+          <span><strong>{{ e.step | event_step }}</strong>{% if e.step != "uploaded" %} {{ e.status | event_status }}{% endif %}
+          {% if e.message %}<small class="{{ 'error' if e.status == 'failed' else '' }}">{{ e.message | event_message }}</small>{% endif %}</span></li>
         {% else %}
         <li class="muted">Belum ada langkah yang berjalan</li>
         {% endfor %}

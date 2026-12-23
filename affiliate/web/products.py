@@ -16,11 +16,14 @@ from db.session import get_session
 from affiliate.ingest.scan import normalize_sku
 from affiliate.products import dbusana
 from affiliate.products.catalog import video_skus
+from affiliate.products.recommend import daily_picks
 from affiliate.products.sync import parse_price, parse_url, sync_products
 from affiliate.web.common import back, page
+from affiliate.web.review import cover_files
 
 router = APIRouter(prefix="/products")
 log = get_logger(__name__)
+VIDEO_LIMIT = 8
 MAX_CSV_BYTES = 2 * 1024 * 1024
 
 
@@ -62,9 +65,18 @@ def _list_page(request: Request, status_code: int = 200, import_error: str | Non
                 import_error=import_error, catalog_on=dbusana.enabled(), last_sync=last_sync)
 
 
-def _form(request: Request, product: dict | None, errors: dict | None = None, *, is_new: bool, status_code=200):
-    return page(request, "product_form.html", status_code=status_code,
-                product=product or {}, errors=errors or {}, is_new=is_new)
+def _form(request: Request, product: dict | None, errors: dict | None = None, *, is_new: bool, status_code=200,
+          videos: list | None = None, pick_reasons: list | None = None):
+    return page(request, "product_form.html", status_code=status_code, product=product or {}, errors=errors or {},
+                is_new=is_new, videos=videos or [], pick_reasons=pick_reasons)
+
+
+def _product_videos(session, sku: str) -> list[dict]:
+    videos = [v for v in session.scalars(select(Video).order_by(Video.created_at.desc(), Video.id.desc()))
+              if sku in video_skus(v)][:VIDEO_LIMIT]
+    covers = cover_files(session, [v.id for v in videos])
+    return [{"id": v.id, "file_name": v.file_name, "status": v.status.value, "created_at": v.created_at,
+             "has_cover": v.id in covers} for v in videos]
 
 
 @router.get("")
@@ -141,7 +153,9 @@ def edit_product(request: Request, sku: str):
                 "full_name": product.full_name, "links": product.links or {}, "image_url": product.image_url,
                 "stock": product.stock, "sold_90d": product.sold_90d, "price_now": product.price_now,
                 "discount_pct": product.discount_pct}
-    return _form(request, data, is_new=False)
+        videos = _product_videos(s, sku)
+        pick_reasons = next((x["reasons"] for x in daily_picks(s) if x["product"].sku == sku), None)
+    return _form(request, data, is_new=False, videos=videos, pick_reasons=pick_reasons)
 
 
 @router.post("/{sku}")

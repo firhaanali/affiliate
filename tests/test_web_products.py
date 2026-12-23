@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from db.models import Product, SourceType, Video, VideoStatus
 from db.session import get_session
 
@@ -120,7 +122,7 @@ def test_home_recommends_products_and_upload_preselects(web):
     _synced()
     html = web.get("/").text
     assert "Video yang dibuat hari ini" in html and "/upload?sku=CELLIE" in html and "Terjual 12 dalam 90 hari" in html
-    assert '<option value="CELLIE" selected>' in web.get("/upload?sku=CELLIE").text
+    assert '<option value="CELLIE" selected' in web.get("/upload?sku=CELLIE").text
 
 
 def test_upload_lists_suggestions_first_and_sold_out_products_last(web):
@@ -130,6 +132,24 @@ def test_upload_lists_suggestions_first_and_sold_out_products_last(web):
         s.add(Product(sku="BELLA", name="bella dress", price=None))
     html = web.get("/upload").text
     assert html.index('label="Disarankan hari ini"') < html.index('label="Semua produk"')
-    names = [x.split('data-name="')[1].split('"')[0] for x in html.split("<label class=\"pick\"")[1:-1]]
+    names = re.findall(r'data-name="([^"]+)"', html)
     assert names == ["bella dress bella", "cellie pants linen cellie", "aora oneset aora"]
     assert "AORA Oneset · AORA (stok habis)" in html and 'data-max="4"' in html
+
+
+def test_product_page_lists_its_videos_and_why_it_is_suggested(web):
+    _synced()
+    with get_session() as s:
+        s.add(Video(id=1, drive_file_id="d1", checksum="c1", source_type=SourceType.final, sku="NIKI",
+                    extra_skus=["CELLIE"], file_name="niki-cellie.mp4", status=VideoStatus.completed))
+        s.add(Video(id=2, drive_file_id="d2", checksum="c2", source_type=SourceType.final, sku="OTHER",
+                    file_name="other.mp4", status=VideoStatus.completed))
+    html = web.get("/products/CELLIE").text
+    assert "#1 niki-cellie.mp4" in html and "other.mp4" not in html
+    assert "Disarankan hari ini" not in html
+
+
+def test_unvideoed_product_page_shows_suggestion_reasons(web):
+    _synced()
+    html = web.get("/products/CELLIE").text
+    assert "Disarankan hari ini" in html and "Belum ada video untuk produk ini" in html

@@ -12,13 +12,11 @@ from db.session import get_session
 from affiliate.approval.decide import decide
 from affiliate.publish.packs import export_soon
 from affiliate.render.cover import cover_path
-from affiliate.web.common import back, page
+from affiliate.web.common import PLATFORM_LABELS, back, page
 
 log = get_logger(__name__)
 router = APIRouter()
 
-PLATFORM_LABELS = {"tiktok": "TikTok", "shopee": "Shopee Video", "youtube": "YouTube Shorts",
-                   "instagram": "Instagram Reels"}
 PLATFORM_ORDER = ["tiktok", "shopee", "youtube", "instagram"]
 
 

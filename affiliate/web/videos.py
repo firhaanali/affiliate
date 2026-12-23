@@ -8,7 +8,7 @@ from config.logging_config import get_logger
 from db.models import JobEvent, Product, Video, VideoStatus
 from db.session import get_session
 from affiliate.engine import dispatch_next, retry_failed, retry_target
-from affiliate.ingest.local import UploadRejected, store_upload
+from affiliate.ingest.local import MAX_UPLOAD_BYTES, UploadRejected, store_upload
 from affiliate.ingest.scan import MAX_PRODUCTS
 from affiliate.products.catalog import video_skus
 from affiliate.products.recommend import daily_picks
@@ -42,7 +42,8 @@ def _upload_page(request: Request, error: str | None = None, status_code: int = 
     by_sku = {p.sku: p for p in products}
     return page(request, "upload.html", status_code=status_code, products=products, error=error,
                 suggested=[by_sku[sku] for sku in suggested if sku in by_sku],
-                chosen=request.query_params.get("sku", ""), max_extra=MAX_PRODUCTS - 1)
+                chosen=request.query_params.get("sku", ""), max_extra=MAX_PRODUCTS - 1,
+                max_bytes=MAX_UPLOAD_BYTES)
 
 
 @router.get("/upload")

@@ -17,7 +17,7 @@ SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
-    "Content-Security-Policy": "default-src 'self'; img-src 'self' https:; media-src 'self'; "
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' https:; media-src 'self' blob:; "
                                "style-src 'self'; script-src 'self'; frame-ancestors 'none'; form-action 'self'",
 }
 
